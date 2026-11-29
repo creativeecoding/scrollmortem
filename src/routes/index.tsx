@@ -1,15 +1,15 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { ArrowDownToLine, History as HistoryIcon, LockKeyhole, Mic, Printer, RotateCcw, Smartphone, Square, Volume2, VolumeX } from 'lucide-react';
-import { siInstagram, siReddit, siThreads, siTiktok, siX, siYoutube } from 'simple-icons';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { ArrowDownToLine, Check, Copy, History as HistoryIcon, LockKeyhole, Mic, Printer, RotateCcw, Smartphone, Square, Volume2, VolumeX } from 'lucide-react';
+import { siReddit, siThreads, siTiktok, siX, siYoutube } from 'simple-icons';
 import { Button } from '@/components/ui/button';
 import { Receipt } from '@/components/receipt';
 import { StoryCard } from '@/components/story-card';
 import { HistoryDrawer } from '@/components/history-drawer';
 import { calculateAutopsy, clampMinutes, DEFAULT_MINUTES, formatDistance, formatHours, landmark, MAX_MINUTES, MIN_MINUTES, SLIDER_MAX_MINUTES, type Autopsy } from '@/lib/autopsy';
 import { clearStoredHistory, readHistory, saveAudit, type SavedAudit } from '@/lib/history';
-import { downloadReceipt, downloadStoryCard } from '@/lib/export-receipts';
-import { playPrinterSound } from '@/lib/printer-sound';
+import { downloadReceipt, downloadStoryCard, copyReceiptImage } from '@/lib/export-receipts';
+import { playPrinterSound, playTearSound } from '@/lib/printer-sound';
 import { useConfession } from '@/hooks/use-confession';
 
 export const Route = createFileRoute('/')({
@@ -26,7 +26,7 @@ export const Route = createFileRoute('/')({
 
 const platforms = [
   { name: 'TikTok', icon: siTiktok, brand: '#000000' },
-  { name: 'Instagram', icon: siInstagram, brand: 'radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285AEB 90%)' },
+  { name: 'Instagram', icon: { path: 'M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z' }, brand: 'radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285AEB 90%)' },
   { name: 'YouTube', icon: siYoutube, brand: '#FF0000' },
   { name: 'X', icon: siX, brand: '#000000' },
   { name: 'Reddit', icon: siReddit, brand: '#FF4500' },
@@ -34,7 +34,7 @@ const platforms = [
 ];
 const presets = [30, 60, 120, 240, 360];
 
-type ExportKind = 'receipt' | 'story';
+type ExportKind = 'receipt' | 'story' | 'copy';
 
 function Index() {
   const [platform, setPlatform] = useState('TikTok');
@@ -48,6 +48,8 @@ function Index() {
   const [muted, setMuted] = useState(false);
   const [exporting, setExporting] = useState<ExportKind | null>(null);
   const [exportError, setExportError] = useState('');
+  const [copied, setCopied] = useState(false);
+  const [tearing, setTearing] = useState(false);
   const receiptRef = useRef<HTMLDivElement>(null);
   const storyRef = useRef<HTMLDivElement>(null);
   const storyPaperRef = useRef<HTMLDivElement>(null);
@@ -97,7 +99,13 @@ function Index() {
     setExporting(kind);
     setExportError('');
     try {
-      if (kind === 'receipt') {
+      if (kind === 'copy') {
+        if (!receiptRef.current) return;
+        const ok = await copyReceiptImage(receiptRef.current);
+        if (!ok) { setExportError('Clipboard images are not supported here. Use Download Receipt instead.'); return; }
+        setCopied(true);
+        window.setTimeout(() => setCopied(false), 1800);
+      } else if (kind === 'receipt') {
         if (!receiptRef.current) return;
         await downloadReceipt(receiptRef.current);
       } else {
@@ -119,6 +127,26 @@ function Index() {
     changeMinutes(DEFAULT_MINUTES);
     setExportError('');
     scrollTo(formRef.current);
+  };
+  const tearAndRestart = () => {
+    if (tearing) return;
+    playTearSound(muted);
+    setTearing(true);
+    window.setTimeout(() => {
+      confession.reset();
+      setAudit(null);
+      setText('');
+      setAvoidance('');
+      setExportError('');
+      setTearing(false);
+      scrollTo(formRef.current);
+    }, 380);
+  };
+  const submitOnShortcut = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+      event.preventDefault();
+      if (!confession.recording) formRef.current?.requestSubmit();
+    }
   };
   const clearHistory = () => {
     clearStoredHistory();
@@ -175,14 +203,14 @@ function Index() {
             <span className="countdown"><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" strokeDasharray="81.7" strokeDashoffset={81.7 * (1 - confession.remaining / 15)} /></svg>{confession.remaining}s</span>
           </Button>
           {confession.error && <p role="status" className="voice-error">{confession.error}</p>}
-          <textarea aria-label="What you remember" rows={2} className="confession-textarea" value={text} onChange={(event) => setText(event.target.value)} placeholder="Or type what you remember, separated by commas" />
+          <textarea onKeyDown={submitOnShortcut} aria-label="What you remember" rows={2} className="confession-textarea" value={text} onChange={(event) => setText(event.target.value)} placeholder="Or type what you remember, separated by commas" />
           <div className="textarea-note"><span>MIN. 2 WORDS PER ENTRY</span><span aria-live="polite">{live.ideasRetained} {live.ideasRetained === 1 ? 'idea' : 'ideas'} recalled</span></div>
-          <input id="avoidance" aria-label="What were you avoiding doing? (Optional)" className="avoidance-input" placeholder="What were you avoiding doing? (optional)" value={avoidance} onChange={(event) => setAvoidance(event.target.value)} />
+          <input id="avoidance" onKeyDown={submitOnShortcut} aria-label="What were you avoiding doing? (Optional)" className="avoidance-input" placeholder="What were you avoiding doing? (optional)" value={avoidance} onChange={(event) => setAvoidance(event.target.value)} />
           <Button type="submit" variant="autopsy" disabled={confession.recording}><Printer />Print Scrollmortem</Button>
           <div className="privacy-note"><LockKeyhole />Stored on this device only.</div>
         </form>
 
-        {audit && <section ref={stationRef} className="receipt-station" aria-label="Session receipt">
+        {audit && <section ref={stationRef} className="receipt-station" data-tearing={tearing} aria-label="Session receipt">
           <div className="printer-unit">
             <div className="receipt-feed" key={audit.id}><Receipt ref={receiptRef} audit={audit} /></div>
           </div>
@@ -191,8 +219,9 @@ function Index() {
               <div className="export-grid">
                 <Button type="button" variant="receipt" onClick={() => void runExport('receipt')} disabled={exporting !== null}><ArrowDownToLine />{exporting === 'receipt' ? 'Preparing PNG…' : 'Download Receipt'}</Button>
                 <Button type="button" variant="receipt" onClick={() => void runExport('story')} disabled={exporting !== null}><Smartphone />{exporting === 'story' ? 'Rendering 9:16…' : 'Story Card (9:16)'}</Button>
+                <Button type="button" variant="receipt" onClick={() => void runExport('copy')} disabled={exporting !== null}>{copied ? <Check /> : <Copy />}{exporting === 'copy' ? 'Copying…' : copied ? 'Copied' : 'Copy Image'}</Button>
               </div>
-              <Button type="button" variant="ghost" className="new-audit-button" onClick={reset}><RotateCcw />New Audit</Button>
+              <Button type="button" variant="ghost" className="new-audit-button" onClick={tearAndRestart} disabled={tearing}><RotateCcw />Tear &amp; New Audit</Button>
               {exportError && <p role="alert" className="download-error">{exportError}</p>}
             </div>
           )}

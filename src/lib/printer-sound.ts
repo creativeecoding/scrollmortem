@@ -70,3 +70,38 @@ export function playPrinterSound(muted: boolean) {
     // Printing and exports remain functional when Web Audio is unavailable.
   }
 }
+
+export function playTearSound(muted: boolean) {
+  if (muted) return;
+  const AudioContextConstructor = window.AudioContext ?? (window as AudioWindow).webkitAudioContext;
+  if (!AudioContextConstructor) return;
+  try {
+    const context = new AudioContextConstructor();
+    const now = context.currentTime;
+    const length = Math.floor(context.sampleRate * 0.32);
+    const buffer = context.createBuffer(1, length, context.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i += 1) {
+      const crackle = Math.random() < 0.08 ? 1 : 0.35;
+      data[i] = (Math.random() * 2 - 1) * crackle;
+    }
+    const noise = context.createBufferSource();
+    noise.buffer = buffer;
+    const filter = context.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(2400, now);
+    filter.frequency.exponentialRampToValueAtTime(5200, now + 0.28);
+    filter.Q.value = 0.9;
+    const gain = context.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.12, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.3);
+    noise.connect(filter).connect(gain).connect(context.destination);
+    noise.start(now);
+    noise.stop(now + 0.32);
+    void context.resume().catch(() => undefined);
+    window.setTimeout(() => void context.close(), 500);
+  } catch {
+    // Reset still works without Web Audio.
+  }
+}

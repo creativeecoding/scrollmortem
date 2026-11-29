@@ -154,6 +154,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .receipt-footer { text-align: center; font-size: 10px; margin: 8px 0 0; }
 .receipt-actions { margin-top: 22px; }
 .export-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.export-grid > :last-child { grid-column: 1 / -1; }
 .receipt-action-button { border: 1px solid var(--border); height: 41px; padding: 0 10px; color: var(--foreground); font-size: 10px; font-weight: 400; background: var(--secondary); }
 .receipt-action-button:hover { background: var(--accent); }
 .new-audit-button { width: 100%; margin-top: 7px; height: 35px; color: var(--muted-foreground); font-size: 10px; font-weight: 400; }
@@ -227,9 +228,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .app-headline span { color: oklch(0.66 0.012 70); }
 .console-card { background: var(--stone); border: 1px solid var(--hairline); border-radius: 1rem; padding: 20px; box-shadow: 0 24px 60px -30px oklch(0 0 0 / 80%), inset 0 1px 0 rgba(255,255,255,.04); }
 .platform-keys { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-bottom: 22px; }
-.platform-key { position: relative; aspect-ratio: 1; border-radius: .75rem; background: var(--brand); border: 1px solid rgba(255,255,255,0.12); display: grid; place-items: center; cursor: pointer; color: #fff; opacity: .65; transition: opacity .15s, transform .15s, box-shadow .15s; }
+.platform-key { position: relative; aspect-ratio: 1; border-radius: .75rem; background: var(--brand); background-clip: padding-box; border: 0; display: grid; place-items: center; cursor: pointer; color: #fff; opacity: .85; transition: opacity .15s, transform .15s, box-shadow .15s; }
 .platform-key svg { width: 46%; height: 46%; fill: currentColor; }
-.platform-key:hover { opacity: .95; }
+.platform-key:hover { opacity: 1; }
 .platform-key[aria-pressed=true] { opacity: 1; transform: scale(1.04); box-shadow: 0 0 0 2px #161618, 0 0 0 4px #fff, 0 6px 14px -4px rgba(0,0,0,.6); }
 .hour-readout { margin-left: 4px; opacity: .55; font-size: .85em; }
 .key-tooltip { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); white-space: nowrap; background: var(--primary); color: var(--primary-foreground); font-family: var(--font-mono); font-size: 9px; padding: 3px 6px; border-radius: 4px; opacity: 0; pointer-events: none; transition: opacity .12s; }
@@ -265,3 +266,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 @keyframes paper-reveal { from { opacity: 0; transform: translateY(-28px); clip-path: inset(0 0 100% 0); } to { opacity: 1; transform: none; clip-path: inset(0 0 0 0); } }
 @media (max-width: 380px) { .platform-keys { gap: 6px; } .console-card { padding: 16px; } }
 .autopsy-button svg:last-child { margin-left: 0; }
+
+.receipt-station { transition: opacity .36s ease, transform .36s ease; }
+.receipt-station[data-tearing=true] { opacity: 0; transform: translateY(-14px) rotate(-1.5deg); }
+@media (prefers-reduced-motion: reduce) { .receipt-station { transition: none; } }

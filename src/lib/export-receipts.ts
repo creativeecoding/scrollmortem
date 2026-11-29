@@ -34,3 +34,24 @@ export async function downloadStoryCard(card: HTMLDivElement, paper: HTMLDivElem
   });
   savePng(dataUrl, 'scrollmortem-story-9x16.png');
 }
+
+export async function copyReceiptImage(element: HTMLDivElement): Promise<boolean> {
+  if (typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) return false;
+  await document.fonts.ready;
+  const { toBlob } = await import('html-to-image');
+  const blobPromise = toBlob(element, {
+    pixelRatio: 3,
+    cacheBust: true,
+    skipFonts: true,
+    style: { animation: 'none', transform: 'none' },
+  }).then((blob) => {
+    if (!blob) throw new Error('Render failed');
+    return blob;
+  });
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blobPromise })]);
+    return true;
+  } catch {
+    return false;
+  }
+}
