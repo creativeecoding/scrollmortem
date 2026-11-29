@@ -31,5 +31,5 @@ use the editor.
 
 ## App architecture
 - Keep audit calculations in a pure shared module and test concrete session rules so receipt and telemetry stay consistent.
-- Keep speech recognition in a browser-only hook; the app requires no server services or persistent storage.
+- Keep speech recognition and printer audio in browser-only modules; the app requires no server services, and completed audits persist only in localStorage.
 - Render the receipt as an independent DOM component and export that exact element with html-to-image so downloads preserve its ink and paper styling.

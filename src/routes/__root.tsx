@@ -81,10 +81,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Scrollmortem — A post-mortem for your attention" },
-      { name: "description", content: "A doomscrolling amnesia audit. Your attention, itemized." },
+      { title: "Scrollmortem — Doomscrolling session audit" },
+      { name: "description", content: "A compact scrolling audit with local receipts and history." },
       { property: "og:title", content: "Scrollmortem" },
-      { property: "og:description", content: "A post-mortem for your attention." },
+      { property: "og:description", content: "Measure a scrolling session and print the recall audit." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
