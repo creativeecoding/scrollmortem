@@ -1,24 +1,32 @@
-# Scrollmortem
+# scrollmortem
 
-Implement exactly the screenshot and nothing else
+> A post-mortem for your attention.
 
-This project was built with [Lovable](https://lovable.dev).
+**Live App:** [scrollmortem.lovable.app](https://scrollmortem.lovable.app)
 
-## Build with Lovable
+Scrollmortem is a bilingual (`EN | RO`) doomscrolling amnesia audit. Log the platform and duration of a scroll session, take a 15-second AI-transcribed voice recall test (or type your ideas manually), and print or export a thermal receipt showing how much of your attention actually survived.
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/4dcff251-ba83-4509-860f-27ac2f283b75).
+## Features
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+- **Bilingual Interface (`EN | RO`):** Instant switching across the entire UI, voice transcription, and printed/exported thermal receipts.
+- **Session Telemetry:** Log sessions up to 12 hours across TikTok, Instagram, YouTube, X, Reddit, and Threads, with live estimates for clips consumed and scroll distance measured in phone screens.
+- **15s AI Voice Confession & Text Recall:** Cross-browser microphone capture (`MediaRecorder`) transcribed by a stateless server function into comma-separated ideas, with a manual comma-separated text input fallback.
+- **Thermal Receipt & Procedural Audio:** Thermal ink fading proportional to your Amnesia Rate %, an unrecalled clip counter, an optional deferred-task line, attributed quotes, and mechanical thermal printer sounds synthesized with the Web Audio API.
+- **Exports & Local Session Archive:** Download standalone receipt PNGs, export 9:16 Story cards, copy receipts to the clipboard, or review past audits stored locally in `localStorage` — no user accounts and no stored audio.
 
-## Development
+## Tech Stack
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+- **Frontend:** React, TypeScript, Tailwind CSS (TanStack Start)
+- **Browser APIs:** Web Audio API (procedural printer sound synthesis), MediaRecorder API (cross-browser microphone capture), `localStorage` (client-side session archive)
+- **Serverless Backend:** A stateless server function (`src/lib/transcribe.functions.ts`) calling Gemini Flash through the Lovable AI Gateway for speech-to-text. Audio and transcripts are never stored.
+
+## Run Locally
 
 ```sh
 git clone <this-repository-url>
-cd <repository-name>
-npm i
+cd scrollmortem
+npm install
 npm run dev
 ```
+
+Voice transcription needs `LOVABLE_API_KEY` set on the server. All core audit, audio, receipt, and export features run entirely client-side.
