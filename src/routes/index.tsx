@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowDownToLine, ArrowRight, AudioLines, Clapperboard, Fingerprint, History as HistoryIcon, Instagram, LockKeyhole, Mic, Printer, RotateCcw, Smartphone, Square, Volume2, VolumeX, X, Youtube } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { ArrowDownToLine, History as HistoryIcon, LockKeyhole, Mic, Printer, RotateCcw, Smartphone, Square, Volume2, VolumeX } from 'lucide-react';
+import { siInstagram, siReddit, siThreads, siTiktok, siX, siYoutube } from 'simple-icons';
 import { Button } from '@/components/ui/button';
 import { Receipt } from '@/components/receipt';
 import { StoryCard } from '@/components/story-card';
@@ -24,11 +25,14 @@ export const Route = createFileRoute('/')({
 });
 
 const platforms = [
-  { name: 'TikTok', Icon: AudioLines },
-  { name: 'Instagram Reels', Icon: Instagram },
-  { name: 'YouTube Shorts', Icon: Youtube },
-  { name: 'X', Icon: X },
+  { name: 'TikTok', icon: siTiktok },
+  { name: 'Instagram Reels', icon: siInstagram },
+  { name: 'YouTube Shorts', icon: siYoutube },
+  { name: 'X', icon: siX },
+  { name: 'Reddit', icon: siReddit },
+  { name: 'Threads', icon: siThreads },
 ];
+const presets = [15, 30, 60, 120];
 
 type ExportKind = 'receipt' | 'story';
 
@@ -125,7 +129,7 @@ function Index() {
     <>
       <header className="site-header">
         <div className="header-inner">
-          <div className="wordmark"><Printer strokeWidth={1.7} />scrollmortem</div>
+          <div className="wordmark">scrollmortem</div>
           <div className="header-controls">
             <Button type="button" variant="ghost" size="icon" className="header-icon-button" aria-label={muted ? 'Unmute printer sound' : 'Mute printer sound'} aria-pressed={muted} title={muted ? 'Unmute printer sound' : 'Mute printer sound'} onClick={() => setMuted((value) => !value)}>
               {muted ? <VolumeX /> : <Volume2 />}
@@ -136,47 +140,49 @@ function Index() {
       </header>
 
       <main className="app-main">
-        <form ref={formRef} className="audit-form" onSubmit={(event) => { event.preventDefault(); generate(); }}>
-          <section className="form-step">
-            <div className="step-heading"><span className="step-number">01 /</span><h2>Session</h2><span className="step-meta">INPUT</span></div>
-            <span className="field-label" id="platform-label">PLATFORM</span>
-            <div className="platforms" role="group" aria-labelledby="platform-label">
-              {platforms.map(({ name, Icon }) => <Button key={name} type="button" variant="platform" aria-pressed={platform === name} onClick={() => setPlatform(name)}><Icon strokeWidth={1.7} />{name}{platform === name && <span className="selected-dot" />}</Button>)}
-            </div>
-            <div className="minutes-heading"><label className="field-label" htmlFor="minutes">MINUTES SCROLLED</label><div className="minute-input-wrap"><input id="minutes" className="minute-input" type="number" min={5} max={180} value={minuteDraft} onChange={(event) => { setMinuteDraft(event.target.value); if (event.target.value !== '') setMinutes(clampMinutes(Number(event.target.value))); }} onBlur={() => changeMinutes(Number(minuteDraft))} />min</div></div>
-            <input className="minutes-slider" type="range" aria-label="Minutes scrolled slider" min={5} max={180} value={minutes} onChange={(event) => changeMinutes(Number(event.target.value))} />
-            <div className="range-labels"><span>5 MIN</span><span>180 MIN</span></div>
-            <div className="telemetry" aria-live="polite">
-              <div><div className="telemetry-label"><Clapperboard />EST. CLIPS</div><strong>{minutes * 2} <span>clips</span></strong><small>1 clip / 30 sec</small></div>
-              <div><div className="telemetry-label"><Fingerprint />THUMB ODOMETER</div><strong>{minutes * 12} <span>meters</span></strong><small>{landmark(minutes * 12)}</small></div>
-            </div>
-          </section>
+        <h1 className="app-headline">A post-mortem <span>for your attention.</span></h1>
+        <form ref={formRef} className="console-card" onSubmit={(event) => { event.preventDefault(); generate(); }}>
+          <span className="field-label" id="platform-label">PLATFORM</span>
+          <div className="platform-keys" role="group" aria-labelledby="platform-label">
+            {platforms.map(({ name, icon }) => (
+              <button key={name} type="button" className="platform-key" aria-label={name} title={name} aria-pressed={platform === name} onClick={() => setPlatform(name)}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon.path} /></svg>
+                <span className="key-tooltip" aria-hidden="true">{name}</span>
+              </button>
+            ))}
+          </div>
 
-          <section className="form-step">
-            <div className="step-heading"><span className="step-number">02 /</span><h2>Recall</h2><span className="step-meta">15 SEC</span></div>
-            <p className="confession-prompt">Record for up to 15 seconds or type below. Separate entries with commas or new lines.</p>
-            <Button type="button" variant="confession" data-recording={confession.recording} onClick={confession.recording ? confession.stop : confession.start}>
-              {confession.recording ? <Square /> : <Mic />}<span>{confession.recording ? 'Finish Confession' : 'Start 15s Confession'}</span>
-              <span className="countdown"><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" strokeDasharray="81.7" strokeDashoffset={81.7 * (1 - confession.remaining / 15)} /></svg>{confession.remaining}s</span>
-            </Button>
-            {confession.error && <p role="status" className="voice-error">{confession.error}</p>}
-            <textarea aria-label="What you remember" className="confession-textarea" value={text} onChange={(event) => setText(event.target.value)} placeholder="Recalled clips, separated by commas or new lines" />
-            <div className="textarea-note"><span>MIN. 2 WORDS PER ENTRY</span><span aria-live="polite">{live.ideasRetained} {live.ideasRetained === 1 ? 'idea' : 'ideas'} recalled</span></div>
-            <label htmlFor="avoidance" className="avoidance-label">What were you avoiding doing? <span>(Optional)</span></label>
-            <input id="avoidance" className="avoidance-input" placeholder="Task or activity" value={avoidance} onChange={(event) => setAvoidance(event.target.value)} />
-            <Button type="submit" variant="autopsy" disabled={confession.recording}><Printer />Run Post-Mortem<ArrowRight /></Button>
-            <div className="privacy-note"><LockKeyhole />History is stored on this device only.</div>
-          </section>
+          <div className="minutes-heading">
+            <label className="field-label" htmlFor="minutes">MINUTES SCROLLED</label>
+            <div className="minute-input-wrap"><input id="minutes" className="minute-input" type="number" min={5} max={180} value={minuteDraft} onChange={(event) => { setMinuteDraft(event.target.value); if (event.target.value !== '') setMinutes(clampMinutes(Number(event.target.value))); }} onBlur={() => changeMinutes(Number(minuteDraft))} />min</div>
+          </div>
+          <div className="preset-row">
+            {presets.map((value) => <button key={value} type="button" className="preset-pill" aria-pressed={minutes === value} onClick={() => changeMinutes(value)}>{value < 60 ? `${value}m` : `${value / 60}h`}</button>)}
+          </div>
+          <input className="minutes-slider" type="range" aria-label="Minutes scrolled slider" min={5} max={180} value={minutes} onChange={(event) => changeMinutes(Number(event.target.value))} style={{ '--fill': `${((minutes - 5) / 175) * 100}%` } as CSSProperties} />
+          <div className="telemetry-strip" aria-live="polite">
+            <div><span>EST. CLIPS</span><strong>{minutes * 2}</strong></div>
+            <div><span>THUMB ODOMETER</span><strong>{minutes * 12} m</strong><small>{landmark(minutes * 12)}</small></div>
+          </div>
+
+          <div className="console-divider" />
+          <Button type="button" variant="confession" data-recording={confession.recording} onClick={confession.recording ? confession.stop : confession.start}>
+            <span className="mic-dot">{confession.recording ? <Square /> : <Mic />}</span><span>{confession.recording ? 'Finish Confession' : 'Start 15s Confession'}</span>
+            <span className="countdown"><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" strokeDasharray="81.7" strokeDashoffset={81.7 * (1 - confession.remaining / 15)} /></svg>{confession.remaining}s</span>
+          </Button>
+          {confession.error && <p role="status" className="voice-error">{confession.error}</p>}
+          <textarea aria-label="What you remember" rows={2} className="confession-textarea" value={text} onChange={(event) => setText(event.target.value)} placeholder="Or type what you remember, separated by commas" />
+          <div className="textarea-note"><span>MIN. 2 WORDS PER ENTRY</span><span aria-live="polite">{live.ideasRetained} {live.ideasRetained === 1 ? 'idea' : 'ideas'} recalled</span></div>
+          <input id="avoidance" aria-label="What were you avoiding doing? (Optional)" className="avoidance-input" placeholder="What were you avoiding doing? (optional)" value={avoidance} onChange={(event) => setAvoidance(event.target.value)} />
+          <Button type="submit" variant="autopsy" disabled={confession.recording}><Printer />Print Scrollmortem</Button>
+          <div className="privacy-note"><LockKeyhole />Stored on this device only.</div>
         </form>
 
-        <section ref={stationRef} className="receipt-station" aria-label="Session receipt">
-          <div className="step-heading"><span className="step-number">03 /</span><h2>Receipt</h2><span className="step-meta">THERMAL</span></div>
+        {audit && <section ref={stationRef} className="receipt-station" aria-label="Session receipt">
           <div className="printer-unit">
-            <div className="printer-slot" aria-hidden="true"><span /></div>
-            {!audit && <div className="blank-paper" aria-hidden="true" />}
-            {audit && <div className="receipt-feed" key={audit.id}><Receipt ref={receiptRef} audit={audit} /></div>}
+            <div className="receipt-feed" key={audit.id}><Receipt ref={receiptRef} audit={audit} /></div>
           </div>
-          {audit && (
+          {(
             <div className="receipt-actions">
               <div className="export-grid">
                 <Button type="button" variant="receipt" onClick={() => void runExport('receipt')} disabled={exporting !== null}><ArrowDownToLine />{exporting === 'receipt' ? 'Preparing PNG…' : 'Download Receipt'}</Button>
@@ -186,7 +192,7 @@ function Index() {
               {exportError && <p role="alert" className="download-error">{exportError}</p>}
             </div>
           )}
-        </section>
+        </section>}
       </main>
 
       {audit && <StoryCard ref={storyRef} audit={audit} paperRef={storyPaperRef} />}

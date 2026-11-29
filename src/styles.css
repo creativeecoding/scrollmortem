@@ -32,9 +32,9 @@
 
 :root {
   color-scheme: dark;
-  --background: oklch(0.169 0.002 286);
+  --background: #0D0D0F;
   --foreground: oklch(0.962 0.005 90);
-  --primary: oklch(0.956 0.009 88);
+  --primary: #F5F2EB;
   --primary-foreground: oklch(0.18 0.002 286);
   --secondary: oklch(0.209 0.003 286);
   --muted: oklch(0.25 0.003 286);
@@ -43,7 +43,10 @@
   --border: oklch(0.31 0.003 286);
   --paper: oklch(0.973 0.008 90);
   --ink: oklch(0.23 0.002 286);
-  --signal: oklch(0.79 0.15 137);
+  --signal: #FF4F1F;
+  --stone: #161618;
+  --key: #1E1E22;
+  --hairline: rgba(255,255,255,0.08);
   --destructive: oklch(0.76 0.13 36);
   --shadow-paper: 0 18px 35px oklch(0 0 0 / 28%), 0 3px 8px oklch(0 0 0 / 20%);
   --shadow-control: 0 2px 0 oklch(0 0 0 / 25%), inset 0 1px 0 oklch(1 0 0 / 7%);
@@ -213,3 +216,52 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; scroll-behavior: auto !important; transition: none !important; }
 }
+
+/* Industrial console redesign */
+.site-header { border-bottom: 0; height: 68px; }
+.header-inner { max-width: 500px; }
+.wordmark { font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
+.history-button { border: 1px solid var(--hairline); border-radius: 999px; height: 30px; padding: 0 12px; }
+.app-main { width: min(100%, 500px); padding: 18px 20px 80px; }
+.app-headline { font-size: 26px; line-height: 1.15; font-weight: 500; letter-spacing: -.025em; margin: 0 0 22px; }
+.app-headline span { color: oklch(0.66 0.012 70); }
+.console-card { background: var(--stone); border: 1px solid var(--hairline); border-radius: 1rem; padding: 20px; box-shadow: 0 24px 60px -30px oklch(0 0 0 / 80%), inset 0 1px 0 rgba(255,255,255,.04); }
+.platform-keys { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-bottom: 22px; }
+.platform-key { position: relative; aspect-ratio: 1; border-radius: .75rem; background: var(--key); border: 1px solid var(--hairline); display: grid; place-items: center; cursor: pointer; color: var(--foreground); box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 2px 0 oklch(0 0 0 / 45%); transition: border-color .15s, box-shadow .15s, transform .1s; }
+.platform-key svg { width: 42%; height: 42%; fill: currentColor; opacity: .82; }
+.platform-key:hover svg, .platform-key[aria-pressed=true] svg { opacity: 1; }
+.platform-key:active { transform: translateY(1px); }
+.platform-key[aria-pressed=true] { border-color: var(--signal); box-shadow: 0 0 0 1px var(--signal), 0 0 18px -4px color-mix(in oklab, var(--signal) 70%, transparent); }
+.key-tooltip { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); white-space: nowrap; background: var(--primary); color: var(--primary-foreground); font-family: var(--font-mono); font-size: 9px; padding: 3px 6px; border-radius: 4px; opacity: 0; pointer-events: none; transition: opacity .12s; }
+.platform-key:hover .key-tooltip, .platform-key:focus-visible .key-tooltip { opacity: 1; }
+.minutes-heading { margin-bottom: 10px; }
+.minute-input { background: var(--key); border-color: var(--hairline); border-radius: 8px; }
+.preset-row { display: flex; gap: 6px; margin-bottom: 14px; }
+.preset-pill { flex: 1; height: 28px; border-radius: 999px; border: 1px solid var(--hairline); background: var(--key); color: var(--muted-foreground); font-family: var(--font-mono); font-size: 10px; cursor: pointer; }
+.preset-pill:hover { color: var(--foreground); }
+.preset-pill[aria-pressed=true] { color: var(--signal); border-color: color-mix(in oklab, var(--signal) 60%, transparent); }
+.minutes-slider { appearance: none; height: 3px; border-radius: 999px; background: linear-gradient(to right, var(--signal) var(--fill, 0%), var(--key) var(--fill, 0%)); }
+.minutes-slider::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--primary); border: 0; box-shadow: 0 1px 4px oklch(0 0 0 / 60%); }
+.minutes-slider::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--primary); border: 0; }
+.telemetry-strip { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1px; margin-top: 18px; border-radius: 10px; overflow: hidden; background: var(--hairline); }
+.telemetry-strip > div { background: var(--key); padding: 10px 12px; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; row-gap: 2px; }
+.telemetry-strip span { width: 100%; font-family: var(--font-mono); font-size: 8px; color: var(--muted-foreground); letter-spacing: .04em; }
+.telemetry-strip strong { font-family: var(--font-mono); font-size: 15px; font-weight: 400; }
+.telemetry-strip small { font-size: 10px; color: var(--muted-foreground); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.console-divider { border-top: 1px dashed var(--hairline); margin: 20px 0; }
+.confession-button { height: 52px; border-radius: .75rem; background: var(--key); border-color: var(--hairline); font-size: 12px; justify-content: flex-start; gap: 12px; }
+.mic-dot { position: relative; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--signal); color: var(--primary); }
+.mic-dot svg { width: 14px; height: 14px; }
+.confession-button[data-recording=true] { border-color: var(--signal); color: var(--foreground); }
+.confession-button[data-recording=true] .mic-dot::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--signal); animation: pulse-ring 1.2s ease-out infinite; }
+.confession-button[data-recording=true] .countdown { color: var(--signal); }
+@keyframes pulse-ring { from { transform: scale(.85); opacity: .9; } to { transform: scale(1.5); opacity: 0; } }
+.confession-textarea { min-height: 0; max-height: 120px; field-sizing: content; resize: none; margin-top: 12px; background: var(--key); border-color: var(--hairline); border-radius: 10px; font-size: 12px; }
+.textarea-note { margin: 6px 0 12px; }
+.avoidance-input { background: var(--key); border-color: var(--hairline); border-radius: 10px; height: 40px; font-size: 12px; }
+.autopsy-button { height: 50px; border-radius: .75rem; justify-content: center; gap: 10px; font-weight: 600; font-size: 13px; }
+.receipt-station { border-top: 0; padding-top: 28px; }
+.receipt-feed { animation: paper-reveal .9s cubic-bezier(.16,.78,.22,1) both; }
+@keyframes paper-reveal { from { opacity: 0; transform: translateY(-28px); clip-path: inset(0 0 100% 0); } to { opacity: 1; transform: none; clip-path: inset(0 0 0 0); } }
+@media (max-width: 380px) { .platform-keys { gap: 6px; } .console-card { padding: 16px; } }
+.autopsy-button svg:last-child { margin-left: 0; }
