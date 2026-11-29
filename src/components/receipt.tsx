@@ -26,7 +26,6 @@ export const Receipt = forwardRef<HTMLDivElement, { audit: Autopsy; lang: Lang }
         <div className="receipt-divider" />
         <p className="receipt-section-label">{t.whatSurvived}</p>
         {audit.ideas.length > 0 ? <ol className="surviving-ideas">{audit.ideas.map((idea, index) => <li key={`${index}-${idea}`}>{idea}</li>)}</ol> : <p className="blackout">{t.nothing}</p>}
-        {audit.usedMic && audit.pauses.map((pause, index) => <div className="receipt-row silence" key={`${index}-${pause}`}><span>{t.silence} {pause.toFixed(1)}s</span></div>)}
         <div className="redacted">{t.redacted(audit.forgotten)}</div>
         <div className="receipt-divider" />
         <div className="amnesia-total"><span>{t.amnesia}</span><strong>{audit.amnesiaRate}<span>%</span></strong></div>
