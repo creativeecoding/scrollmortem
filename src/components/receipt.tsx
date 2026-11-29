@@ -12,7 +12,6 @@ export const Receipt = forwardRef<HTMLDivElement, { audit: Autopsy; lang: Lang }
       <div className="receipt-ink" style={{ opacity: audit.inkOpacity }}>
         <div className="receipt-emblem" aria-hidden="true">✳</div>
         <h2>SCROLLMORTEM</h2>
-        <p className="receipt-subtitle">{t.subtitle}</p>
         <div className="receipt-divider" />
         <div className="receipt-row"><span>{t.date}</span><span>{audit.timestamp}</span></div>
         <div className="receipt-row"><span>{t.platform}</span><span>{audit.platform.toUpperCase()}</span></div>
@@ -27,7 +26,7 @@ export const Receipt = forwardRef<HTMLDivElement, { audit: Autopsy; lang: Lang }
         <div className="receipt-divider" />
         <p className="receipt-section-label">{t.whatSurvived}</p>
         {audit.ideas.length > 0 ? <ol className="surviving-ideas">{audit.ideas.map((idea, index) => <li key={`${index}-${idea}`}>{idea}</li>)}</ol> : <p className="blackout">{t.nothing}</p>}
-        {audit.usedMic && audit.pauses.map((pause, index) => <div className="receipt-row silence" key={`${index}-${pause}`}><span>{t.silence} {pause.toFixed(1)}s ·····</span><span>$0.00</span></div>)}
+        {audit.usedMic && audit.pauses.map((pause, index) => <div className="receipt-row silence" key={`${index}-${pause}`}><span>{t.silence} {pause.toFixed(1)}s</span></div>)}
         <div className="redacted">{t.redacted(audit.forgotten)}</div>
         <div className="receipt-divider" />
         <div className="amnesia-total"><span>{t.amnesia}</span><strong>{audit.amnesiaRate}<span>%</span></strong></div>

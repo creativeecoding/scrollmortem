@@ -45,3 +45,13 @@ describe('local audit history', () => {
     expect(summarizeHistory([])).toEqual({ totalAudits: 0, averageAmnesiaRate: 0, totalDistance: 0, topAvoidedTask: '—' });
   });
 });
+
+import { verdictFor as verdictTier } from '@/lib/autopsy';
+describe('verdict tiers', () => {
+  it('maps amnesia brackets', () => {
+    expect(verdictTier(95)).toMatch(/road trip/);
+    expect(verdictTier(70)).toMatch(/crumbs/);
+    expect(verdictTier(40)).toMatch(/Half the session/);
+    expect(verdictTier(39, 'ro')).toMatch(/surprinzător/);
+  });
+});

@@ -28,7 +28,7 @@ export function quoteFor(minutes: number, lang: Lang = 'en') {
 
 export function verdictFor(rate: number, lang: Lang = 'en') {
   const v = dictionaries[lang].verdicts;
-  return rate === 100 ? v[0] : rate >= 90 ? v[1] : rate >= 60 ? v[2] : rate >= 30 ? v[3] : v[4];
+  return rate >= 90 ? v[0] : rate >= 70 ? v[1] : rate >= 40 ? v[2] : v[3];
 }
 
 export function costPerIdeaFor(minutes: number, ideas: number, lang: Lang = 'en') {

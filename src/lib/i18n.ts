@@ -31,7 +31,7 @@ const en = {
   micNotFound: (reason: string) => `No microphone was found (${reason}). Connect a microphone and try again.`,
   micBusy: (reason: string) => `The microphone is unavailable (${reason}). Close other apps using it and try again.`,
   micFailed: (reason: string) => `Microphone capture failed (${reason}). Check your browser microphone permission or open the published site in a standalone browser tab.`,
-  verdicts: ['Your thumb went on a journey, while your brain stayed home.', 'A lot of scrolling, with remarkably little to show for it.', 'You kept the crumbs. The algorithm kept your afternoon.', 'Some thoughts made it out alive—a rare occurrence.', 'You actually remembered things, and the algorithm is concerned.'],
+  verdicts: ['Your thumb went on a road trip, and your brain stayed home.', 'Scrolled through dozens of clips, kept barely a handful of crumbs.', 'Half the session vanished without a trace, though a few ideas survived.', 'Surprisingly sharp recall — you kept more than you lost.'],
   quotes: [
     { text: 'A wealth of information creates a poverty of attention.', author: 'Herbert A. Simon' },
     { text: 'It is not that we have a short time to live, but that we waste a lot of it.', author: 'Seneca' },
@@ -65,7 +65,7 @@ const ro: Dict = {
   micNotFound: (reason) => `Nu a fost găsit niciun microfon (${reason}). Conectează un microfon și încearcă din nou.`,
   micBusy: (reason) => `Microfonul nu este disponibil (${reason}). Închide celelalte aplicații care îl folosesc și încearcă din nou.`,
   micFailed: (reason) => `Înregistrarea de la microfon a eșuat (${reason}). Verifică permisiunea din browser sau deschide site-ul publicat într-o filă separată.`,
-  verdicts: ['Degetul a plecat în călătorie, iar creierul a rămas acasă.', 'Mult scroll, cu remarcabil de puțin de arătat după el.', 'Ai păstrat firimiturile. Algoritmul ți-a păstrat după-amiaza.', 'Câteva gânduri au scăpat cu viață — un eveniment rar.', 'Chiar ți-ai amintit lucruri, iar algoritmul e îngrijorat.'],
+  verdicts: ['Degetul a plecat în călătorie, iar creierul a rămas acasă.', 'Ai derulat sute de ecrane ca să rămâi cu câteva firimituri.', 'Jumătate din sesiune a dispărut fără urmă, dar câteva idei au supraviețuit.', 'Atenție surprinzător de trează — ai păstrat mai mult decât ai pierdut.'],
   quotes: [
     { text: 'Abundența de informație creează o sărăcie a atenției.', author: 'Herbert A. Simon' },
     { text: 'Nu avem prea puțin timp, ci pierdem prea mult din el.', author: 'Seneca' },
