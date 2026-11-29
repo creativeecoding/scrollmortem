@@ -23,7 +23,7 @@ Scrollmortem is a bilingual (`EN | RO`) doomscrolling amnesia audit. Log the pla
 ## Run Locally
 
 ```sh
-git clone <this-repository-url>
+git clone <https://github.com/creativeecoding/scrollmortem.git>
 cd scrollmortem
 npm install
 npm run dev
