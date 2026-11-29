@@ -7,10 +7,23 @@ export function clampMinutes(value: number) {
   return Math.min(MAX_MINUTES, Math.max(MIN_MINUTES, Math.round(value || MIN_MINUTES)));
 }
 
-export function landmark(meters: number) {
-  if (meters < 400) return `≈ ${(meters / 80).toFixed(1)} city blocks`;
-  if (meters < 2000) return `≈ ${(meters / 400).toFixed(1)} track laps`;
-  return `≈ ${(meters / 1000).toFixed(1)} km walked by your thumb`;
+import { dictionaries, type Lang } from '@/lib/i18n';
+
+export function landmark(meters: number, lang: Lang = 'en') {
+  const t = dictionaries[lang];
+  if (meters < 400) return `≈ ${(meters / 80).toFixed(1)} ${t.blocks}`;
+  if (meters < 2000) return `≈ ${(meters / 400).toFixed(1)} ${t.laps}`;
+  return `≈ ${(meters / 1000).toFixed(1)} ${t.km}`;
+}
+
+export function verdictFor(rate: number, lang: Lang = 'en') {
+  const v = dictionaries[lang].verdicts;
+  return rate === 100 ? v[0] : rate >= 90 ? v[1] : rate >= 60 ? v[2] : rate >= 30 ? v[3] : v[4];
+}
+
+export function costPerIdeaFor(minutes: number, ideas: number, lang: Lang = 'en') {
+  const t = dictionaries[lang];
+  return ideas > 0 ? `${(minutes / ideas).toFixed(1)} ${t.perIdea}` : t.blackoutCost;
 }
 
 export function formatDistance(meters: number) {
@@ -32,8 +45,8 @@ export function calculateAutopsy(minutes: number, text: string) {
     distance: minutes * 12,
     forgotten: Math.max(0, videosWatched - ideasRetained),
     inkOpacity: 1 - (amnesiaRate / 100) * 0.42,
-    costPerIdea: ideasRetained > 0 ? `${(minutes / ideasRetained).toFixed(1)} min / idea` : '∞ min (total blackout)',
-    verdict: amnesiaRate === 100 ? 'Your thumb went on a journey. Your brain stayed home.' : amnesiaRate >= 90 ? 'A lot of scrolling. Remarkably little to show for it.' : amnesiaRate >= 60 ? 'You kept the crumbs. The algorithm kept your afternoon.' : amnesiaRate >= 30 ? 'Some thoughts made it out alive. A rare occurrence.' : 'You actually remembered things. The algorithm is concerned.',
+    costPerIdea: costPerIdeaFor(minutes, ideasRetained),
+    verdict: verdictFor(amnesiaRate),
   };
 }
 

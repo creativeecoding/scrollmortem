@@ -270,3 +270,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .receipt-station { transition: opacity .36s ease, transform .36s ease; }
 .receipt-station[data-tearing=true] { opacity: 0; transform: translateY(-14px) rotate(-1.5deg); }
 @media (prefers-reduced-motion: reduce) { .receipt-station { transition: none; } }
+
+.lang-toggle { display: inline-flex; height: 30px; padding: 2px; border: 1px solid var(--hairline); border-radius: 999px; margin-right: 4px; }
+.lang-toggle button { min-width: 30px; border-radius: 999px; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.08em; color: var(--muted-foreground); transition: background-color 150ms, color 150ms; }
+.lang-toggle button[aria-pressed='true'] { background: #F5F2EB; color: #0D0D0F; }
+.lang-toggle button:focus-visible { outline: 2px solid #FF4F1F; outline-offset: 1px; }

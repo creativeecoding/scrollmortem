@@ -11,6 +11,7 @@ import { clearStoredHistory, readHistory, saveAudit, type SavedAudit } from '@/l
 import { downloadReceipt, downloadStoryCard, copyReceiptImage } from '@/lib/export-receipts';
 import { playPrinterSound, playTearSound } from '@/lib/printer-sound';
 import { useConfession } from '@/hooks/use-confession';
+import { dictionaries, readLang, storeLang, type Lang } from '@/lib/i18n';
 
 export const Route = createFileRoute('/')({
   head: () => ({ meta: [
@@ -55,11 +56,14 @@ function Index() {
   const storyPaperRef = useRef<HTMLDivElement>(null);
   const stationRef = useRef<HTMLElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
-  const confession = useConfession(setText);
+  const [lang, setLang] = useState<Lang>('en');
+  const t = dictionaries[lang];
+  const confession = useConfession(setText, lang);
   const live = calculateAutopsy(minutes, text);
   const closeHistory = useCallback(() => setHistoryOpen(false), []);
 
-  useEffect(() => setHistory(readHistory()), []);
+  useEffect(() => { setHistory(readHistory()); setLang(readLang()); }, []);
+  const chooseLang = (next: Lang) => { setLang(next); storeLang(next); };
 
   const changeMinutes = (value: number) => {
     const clamped = clampMinutes(value);
@@ -102,7 +106,7 @@ function Index() {
       if (kind === 'copy') {
         if (!receiptRef.current) return;
         const ok = await copyReceiptImage(receiptRef.current);
-        if (!ok) { setExportError('Clipboard images are not supported here. Use Download Receipt instead.'); return; }
+        if (!ok) { setExportError(t.clipboardUnsupported); return; }
         setCopied(true);
         window.setTimeout(() => setCopied(false), 1800);
       } else if (kind === 'receipt') {
@@ -113,7 +117,7 @@ function Index() {
         await downloadStoryCard(storyRef.current, storyPaperRef.current);
       }
     } catch {
-      setExportError('Export failed. Try again.');
+      setExportError(t.exportFailed);
     } finally {
       setExporting(null);
     }
@@ -159,18 +163,21 @@ function Index() {
         <div className="header-inner">
           <div className="wordmark">scrollmortem</div>
           <div className="header-controls">
-            <Button type="button" variant="ghost" size="icon" className="header-icon-button" aria-label={muted ? 'Unmute printer sound' : 'Mute printer sound'} aria-pressed={muted} title={muted ? 'Unmute printer sound' : 'Mute printer sound'} onClick={() => setMuted((value) => !value)}>
+            <div className="lang-toggle" role="group" aria-label={t.language}>
+              {(['en', 'ro'] as const).map((code) => <button key={code} type="button" aria-pressed={lang === code} onClick={() => chooseLang(code)}>{code.toUpperCase()}</button>)}
+            </div>
+            <Button type="button" variant="ghost" size="icon" className="header-icon-button" aria-label={muted ? t.unmute : t.mute} aria-pressed={muted} title={muted ? t.unmute : t.mute} onClick={() => setMuted((value) => !value)}>
               {muted ? <VolumeX /> : <Volume2 />}
             </Button>
-            <Button type="button" variant="ghost" className="history-button" onClick={() => setHistoryOpen(true)}><HistoryIcon />History ({history.length})</Button>
+            <Button type="button" variant="ghost" className="history-button" onClick={() => setHistoryOpen(true)}><HistoryIcon />{t.history} ({history.length})</Button>
           </div>
         </div>
       </header>
 
       <main className="app-main">
-        <h1 className="app-headline">A post-mortem <span>for your attention.</span></h1>
+        <h1 className="app-headline">{t.headlineA} <span>{t.headlineB}</span></h1>
         <form ref={formRef} className="console-card" onSubmit={(event) => { event.preventDefault(); generate(); }}>
-          <span className="field-label" id="platform-label">PLATFORM</span>
+          <span className="field-label" id="platform-label">{t.platform}</span>
           <div className="platform-keys" role="group" aria-labelledby="platform-label">
             {platforms.map(({ name, icon, brand }) => (
               <button key={name} type="button" className="platform-key" aria-label={name} aria-pressed={platform === name} style={{ '--brand': brand } as CSSProperties} onClick={() => setPlatform(name)}>
@@ -185,7 +192,7 @@ function Index() {
           </div>
 
           <div className="minutes-heading">
-            <label className="field-label" htmlFor="minutes">MINUTES SCROLLED</label>
+            <label className="field-label" htmlFor="minutes">{t.minutesScrolled}</label>
             <div className="minute-input-wrap"><input id="minutes" className="minute-input" type="number" min={MIN_MINUTES} max={MAX_MINUTES} value={minuteDraft} onChange={(event) => { setMinuteDraft(event.target.value); if (event.target.value !== '') setMinutes(clampMinutes(Number(event.target.value))); }} onBlur={() => changeMinutes(Number(minuteDraft))} />min{minutes >= 60 && <span className="hour-readout">({formatHours(minutes)})</span>}</div>
           </div>
           <div className="preset-row">
@@ -193,43 +200,43 @@ function Index() {
           </div>
           <input className="minutes-slider" type="range" aria-label="Minutes scrolled slider" min={MIN_MINUTES} max={SLIDER_MAX_MINUTES} value={Math.min(minutes, SLIDER_MAX_MINUTES)} onChange={(event) => changeMinutes(Number(event.target.value))} style={{ '--fill': `${((Math.min(minutes, SLIDER_MAX_MINUTES) - MIN_MINUTES) / (SLIDER_MAX_MINUTES - MIN_MINUTES)) * 100}%` } as CSSProperties} />
           <div className="telemetry-strip" aria-live="polite">
-            <div><span>EST. CLIPS</span><strong>{minutes * 2}</strong></div>
-            <div><span>THUMB ODOMETER</span><strong>{formatDistance(minutes * 12)}</strong><small>{landmark(minutes * 12)}</small></div>
+            <div><span>{t.estClips}</span><strong>{minutes * 2}</strong></div>
+            <div><span>{t.odometer}</span><strong>{formatDistance(minutes * 12)}</strong><small>{landmark(minutes * 12, lang)}</small></div>
           </div>
 
           <div className="console-divider" />
           <Button type="button" variant="confession" data-recording={confession.recording} onClick={confession.recording ? confession.stop : confession.start}>
-            <span className="mic-dot">{confession.recording ? <Square /> : <Mic />}</span><span>{confession.recording ? 'Finish Confession' : 'Start 15s Confession'}</span>
+            <span className="mic-dot">{confession.recording ? <Square /> : <Mic />}</span><span>{confession.recording ? t.listening : t.startConfession}</span>
             <span className="countdown"><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" strokeDasharray="81.7" strokeDashoffset={81.7 * (1 - confession.remaining / 15)} /></svg>{confession.remaining}s</span>
           </Button>
           {confession.error && <p role="status" className="voice-error">{confession.error}</p>}
-          <textarea onKeyDown={submitOnShortcut} aria-label="What you remember" rows={2} className="confession-textarea" value={text} onChange={(event) => setText(event.target.value)} placeholder="Or type what you remember, separated by commas" />
-          <div className="textarea-note"><span>MIN. 2 WORDS PER ENTRY</span><span aria-live="polite">{live.ideasRetained} {live.ideasRetained === 1 ? 'idea' : 'ideas'} recalled</span></div>
-          <input id="avoidance" onKeyDown={submitOnShortcut} aria-label="What were you avoiding doing? (Optional)" className="avoidance-input" placeholder="What were you avoiding doing? (optional)" value={avoidance} onChange={(event) => setAvoidance(event.target.value)} />
-          <Button type="submit" variant="autopsy" disabled={confession.recording}><Printer />Print Scrollmortem</Button>
-          <div className="privacy-note"><LockKeyhole />Stored on this device only.</div>
+          <textarea onKeyDown={submitOnShortcut} aria-label="What you remember" rows={2} className="confession-textarea" value={text} onChange={(event) => setText(event.target.value)} placeholder={t.recallPlaceholder} />
+          <div className="textarea-note"><span>{t.rule}</span><span aria-live="polite">{t.ideasRecalled(live.ideasRetained)}</span></div>
+          <input id="avoidance" onKeyDown={submitOnShortcut} aria-label="What were you avoiding doing? (Optional)" className="avoidance-input" placeholder={t.avoidPlaceholder} value={avoidance} onChange={(event) => setAvoidance(event.target.value)} />
+          <Button type="submit" variant="autopsy" disabled={confession.recording}><Printer />{t.print}</Button>
+          <div className="privacy-note"><LockKeyhole />{t.privacy}</div>
         </form>
 
-        {audit && <section ref={stationRef} className="receipt-station" data-tearing={tearing} aria-label="Session receipt">
+        {audit && <section ref={stationRef} className="receipt-station" data-tearing={tearing} aria-label={t.sessionReceipt}>
           <div className="printer-unit">
-            <div className="receipt-feed" key={audit.id}><Receipt ref={receiptRef} audit={audit} /></div>
+            <div className="receipt-feed" key={audit.id}><Receipt ref={receiptRef} audit={audit} lang={lang} /></div>
           </div>
           {(
             <div className="receipt-actions">
               <div className="export-grid">
-                <Button type="button" variant="receipt" onClick={() => void runExport('receipt')} disabled={exporting !== null}><ArrowDownToLine />{exporting === 'receipt' ? 'Preparing PNG…' : 'Download Receipt'}</Button>
-                <Button type="button" variant="receipt" onClick={() => void runExport('story')} disabled={exporting !== null}><Smartphone />{exporting === 'story' ? 'Rendering 9:16…' : 'Story Card (9:16)'}</Button>
-                <Button type="button" variant="receipt" onClick={() => void runExport('copy')} disabled={exporting !== null}>{copied ? <Check /> : <Copy />}{exporting === 'copy' ? 'Copying…' : copied ? 'Copied' : 'Copy Image'}</Button>
+                <Button type="button" variant="receipt" onClick={() => void runExport('receipt')} disabled={exporting !== null}><ArrowDownToLine />{exporting === 'receipt' ? t.preparing : t.download}</Button>
+                <Button type="button" variant="receipt" onClick={() => void runExport('story')} disabled={exporting !== null}><Smartphone />{exporting === 'story' ? t.rendering : t.story}</Button>
+                <Button type="button" variant="receipt" onClick={() => void runExport('copy')} disabled={exporting !== null}>{copied ? <Check /> : <Copy />}{exporting === 'copy' ? t.copying : copied ? t.copied : t.copy}</Button>
               </div>
-              <Button type="button" variant="ghost" className="new-audit-button" onClick={tearAndRestart} disabled={tearing}><RotateCcw />Tear &amp; New Audit</Button>
+              <Button type="button" variant="ghost" className="new-audit-button" onClick={tearAndRestart} disabled={tearing}><RotateCcw />{t.tear}</Button>
               {exportError && <p role="alert" className="download-error">{exportError}</p>}
             </div>
           )}
         </section>}
       </main>
 
-      {audit && <StoryCard ref={storyRef} audit={audit} paperRef={storyPaperRef} />}
-      <HistoryDrawer open={historyOpen} history={history} onClose={closeHistory} onSelect={reprint} onClear={clearHistory} />
+      {audit && <StoryCard ref={storyRef} audit={audit} paperRef={storyPaperRef} lang={lang} />}
+      <HistoryDrawer open={historyOpen} history={history} onClose={closeHistory} onSelect={reprint} onClear={clearHistory} lang={lang} />
     </>
   );
 }

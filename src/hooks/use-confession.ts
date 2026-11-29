@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { dictionaries, type Lang } from '@/lib/i18n';
 
 type SpeechResult = { isFinal: boolean; 0: { transcript: string } };
 type SpeechEvent = { resultIndex: number; results: { length: number; [index: number]: SpeechResult } };
@@ -11,7 +12,8 @@ type Recognition = {
 };
 type SpeechWindow = Window & { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition };
 
-export function useConfession(onTranscript: (text: string) => void) {
+export function useConfession(onTranscript: (text: string) => void, lang: Lang = 'en') {
+  const t = dictionaries[lang];
   const [recording, setRecording] = useState(false);
   const [remaining, setRemaining] = useState(15);
   const [error, setError] = useState('');
@@ -39,11 +41,11 @@ export function useConfession(onTranscript: (text: string) => void) {
   const start = () => {
     const speechWindow = window as SpeechWindow;
     const Constructor = speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition;
-    if (!Constructor) { setError('Voice recording isn’t supported in this browser. Your typed confession works just as well.'); return; }
+    if (!Constructor) { setError(t.voiceUnsupported); return; }
     setError(''); setPauses([]); setRemaining(15);
     const instance = new Constructor();
     recognition.current = instance;
-    instance.continuous = true; instance.interimResults = true; instance.lang = 'en-US';
+    instance.continuous = true; instance.interimResults = true; instance.lang = t.speech;
     let confirmed = '';
     instance.onresult = (event) => {
       const now = performance.now();
@@ -60,7 +62,7 @@ export function useConfession(onTranscript: (text: string) => void) {
       onTranscript(confirmed + interim);
     };
     instance.onerror = (event) => {
-      setError(event.error === 'not-allowed' ? 'Microphone access was denied. You can still type your confession below.' : 'The microphone couldn’t continue. Keep or edit your transcript below.');
+      setError(event.error === 'not-allowed' ? t.micDenied : t.micStopped);
       finish();
     };
     instance.onend = () => finish();
@@ -73,7 +75,7 @@ export function useConfession(onTranscript: (text: string) => void) {
         setRemaining(left);
         if (left === 0) finish();
       }, 100);
-    } catch { setError('The microphone couldn’t start. Try typing your confession instead.'); }
+    } catch { setError(t.micFailed); }
   };
   const reset = () => { finish(); setUsedMic(false); setPauses([]); setRemaining(15); setError(''); };
   return { recording, remaining, error, usedMic, pauses, start, stop: finish, reset };

@@ -44,3 +44,13 @@ describe('session rules', () => {
     expect(audit.forgotten).toBe(0);
   });
 });
+describe('romanian receipt copy', () => {
+  it('uses Romanian distance, cost and verdict wording', async () => {
+    const { costPerIdeaFor, verdictFor } = await import('@/lib/autopsy');
+    expect(landmark(360, 'ro')).toBe('≈ 4.5 blocuri');
+    expect(landmark(1440, 'ro')).toBe('≈ 3.6 ture de pistă');
+    expect(landmark(5040, 'ro')).toBe('≈ 5.0 km parcurși de deget');
+    expect(costPerIdeaFor(30, 2, 'ro')).toBe('15.0 min / idee');
+    expect(verdictFor(95, 'ro')).toBe('Mult scroll. Remarcabil de puțin de arătat după el.');
+  });
+});
