@@ -2,25 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { calculateAutopsy, clampMinutes, DEFAULT_MINUTES, formatDistance, formatHours, landmark, quoteFor } from '@/lib/autopsy';
 
 describe('session rules', () => {
-  it('uses 100-meter fields below 400 meters', () => {
-    for (const lang of ['en', 'ro'] as const) {
-      expect(Number.parseFloat(landmark(360, lang).slice(2))).toBe(3.6);
-      expect(Number.parseFloat(landmark(399, lang).slice(2))).toBe(4.0);
-    }
+  it('counts distance in phone screens of 15 cm in both languages', () => {
+    expect(landmark(360, 'en')).toBe('≈ 2,400 phone screens');
+    expect(landmark(360, 'ro')).toBe('≈ 2,400 ecrane de telefon');
+    expect(landmark(5760, 'en')).toBe('≈ 38,400 phone screens');
+    expect(landmark(5760, 'ro')).toBe('≈ 38,400 ecrane de telefon');
   });
-  it('uses 400-meter laps from 400 through 1999 meters', () => {
-    for (const lang of ['en', 'ro'] as const) {
-      expect(Number.parseFloat(landmark(400, lang).slice(2))).toBe(1.0);
-      expect(Number.parseFloat(landmark(1440, lang).slice(2))).toBe(3.6);
-      expect(Number.parseFloat(landmark(1999, lang).slice(2))).toBe(5.0);
-    }
-  });
-  it('uses kilometers from 2000 meters', () => {
-    for (const lang of ['en', 'ro'] as const) {
-      expect(Number.parseFloat(landmark(2000, lang).slice(2))).toBe(2.0);
-      expect(Number.parseFloat(landmark(5040, lang).slice(2))).toBe(5.0);
-    }
-    expect(formatDistance(2160)).toBe('2,160 m');
+  it('adds kilometers to the distance readout from 1,000 meters', () => {
+    expect(formatDistance(360)).toBe('360 m');
+    expect(formatDistance(999)).toBe('999 m');
+    expect(formatDistance(1000)).toBe('1,000 m (1 km)');
+    expect(formatDistance(2160)).toBe('2,160 m (2.16 km)');
+    expect(formatDistance(5760)).toBe('5,760 m (5.76 km)');
   });
   it('selects a deterministic quote shared across languages', () => {
     const authors = new Set<string>();

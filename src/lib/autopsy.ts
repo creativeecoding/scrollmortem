@@ -9,11 +9,15 @@ export function clampMinutes(value: number) {
 
 import { dictionaries, type Lang } from '@/lib/i18n';
 
+// A phone held upright is about 15 cm tall; thumb distance is counted in screens.
+export const SCREEN_METERS = 0.15;
+
+export function screensFor(meters: number) {
+  return Math.round(meters / SCREEN_METERS).toLocaleString('en-US');
+}
+
 export function landmark(meters: number, lang: Lang = 'en') {
-  const t = dictionaries[lang];
-  if (meters < 400) return `≈ ${(meters / 100).toFixed(1)} ${t.fields}`;
-  if (meters < 2000) return `≈ ${(meters / 400).toFixed(1)} ${t.laps}`;
-  return `≈ ${(meters / 1000).toFixed(1)} ${t.km}`;
+  return `≈ ${screensFor(meters)} ${dictionaries[lang].screens}`;
 }
 
 // Duration selects the same author on reprint and when switching languages.
@@ -33,8 +37,10 @@ export function costPerIdeaFor(minutes: number, ideas: number, lang: Lang = 'en'
 }
 
 export function formatDistance(meters: number) {
-  if (meters >= 10000) return `${(meters / 1000).toFixed(2)} km`;
-  return `${meters.toLocaleString('en-US')} m`;
+  const base = `${meters.toLocaleString('en-US')} m`;
+  if (meters < 1000) return base;
+  const km = (meters / 1000).toFixed(2).replace(/\.?0+$/, '');
+  return `${base} (${km} km)`;
 }
 
 export function formatHours(minutes: number) {

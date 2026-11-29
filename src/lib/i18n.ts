@@ -37,7 +37,7 @@ const en = {
     { text: 'My experience is what I agree to attend to.', author: 'William James' },
     { text: "All of humanity's problems stem from man's inability to sit quietly in a room alone.", author: 'Blaise Pascal' },
   ],
-  fields: 'football fields', laps: 'track laps', km: 'km scrolled on screen', speech: 'en-US',
+  screens: 'phone screens', speech: 'en-US',
 };
 export type Dict = typeof en;
 
@@ -70,7 +70,7 @@ const ro: Dict = {
     { text: 'Experiența mea este exact lucrul căruia aleg să-i acord atenție.', author: 'William James' },
     { text: 'Toate problemele omului vin din incapacitatea lui de a sta liniștit, singur, într-o cameră.', author: 'Blaise Pascal' },
   ],
-  fields: 'terenuri de fotbal', laps: 'ture de stadion', km: 'km parcurși pe ecran', speech: 'ro-RO',
+  screens: 'ecrane de telefon', speech: 'ro-RO',
 };
 
 export const dictionaries: Record<Lang, Dict> = { en, ro };
