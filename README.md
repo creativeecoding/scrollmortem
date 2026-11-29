@@ -30,3 +30,7 @@ npm run dev
 ```
 
 Voice transcription needs `LOVABLE_API_KEY` set on the server. All core audit, audio, receipt, and export features run entirely client-side.
+
+## License
+
+Released under the [MIT License](LICENSE). You are free to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of this software, as long as the copyright notice and this permission notice are kept with any copy or substantial portion of it.
