@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
-import { ArrowDownToLine, Check, Copy, History as HistoryIcon, LockKeyhole, Mic, Printer, RotateCcw, Smartphone, Square, Volume2, VolumeX } from 'lucide-react';
+import { ArrowDownToLine, Check, Copy, History as HistoryIcon, LockKeyhole, Mic, Play, Printer, RotateCcw, Smartphone, Square, Volume2, VolumeX } from 'lucide-react';
 import { siReddit, siThreads, siTiktok, siX, siYoutube } from 'simple-icons';
 import { Button } from '@/components/ui/button';
 import { Receipt } from '@/components/receipt';
@@ -207,9 +207,11 @@ function Index() {
           <div className="console-divider" />
           <Button type="button" variant="confession" data-recording={confession.recording} onClick={confession.recording ? confession.stop : confession.start}>
             <span className="mic-dot">{confession.recording ? <Square /> : <Mic />}</span><span>{confession.recording ? t.listening : t.startConfession}</span>
+            {confession.recording && <span className="audio-level" aria-hidden="true"><span style={{ transform: `scaleX(${Math.max(0.03, confession.audioLevel)})` }} /></span>}
             <span className="countdown"><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" strokeDasharray="81.7" strokeDashoffset={81.7 * (1 - confession.remaining / 15)} /></svg>{confession.remaining}s</span>
           </Button>
           {confession.error && <p role="status" className="voice-error">{confession.error}</p>}
+          {confession.audioUrl && <div className="confession-playback"><span><Play />{t.playConfession}</span><audio controls preload="metadata" src={confession.audioUrl} aria-label={t.playConfession} /></div>}
           <textarea onKeyDown={submitOnShortcut} aria-label={t.recallPlaceholder} rows={2} className="confession-textarea" value={text} onChange={(event) => setText(event.target.value)} placeholder={t.recallPlaceholder} />
           <div className="textarea-note"><span>{t.rule}</span><span aria-live="polite">{t.ideasRecalled(live.ideasRetained)}</span></div>
           <input id="avoidance" onKeyDown={submitOnShortcut} aria-label={t.avoidPlaceholder} className="avoidance-input" placeholder={t.avoidPlaceholder} value={avoidance} onChange={(event) => setAvoidance(event.target.value)} />

@@ -259,6 +259,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .confession-button[data-recording=true] { border-color: var(--signal); color: var(--foreground); }
 .confession-button[data-recording=true] .mic-dot::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--signal); animation: pulse-ring 1.2s ease-out infinite; }
 .confession-button[data-recording=true] .countdown { color: var(--signal); }
+.audio-level { flex: 1; max-width: 72px; min-width: 24px; height: 5px; margin-left: auto; overflow: hidden; border-radius: 999px; background: var(--muted); }
+.audio-level > span { display: block; width: 100%; height: 100%; transform-origin: left; border-radius: inherit; background: var(--signal); transition: transform 80ms linear; }
+.audio-level + .countdown { margin-left: 0; }
+.confession-playback { margin-top: 10px; padding: 9px 10px; border: 1px solid var(--hairline); border-radius: 10px; background: var(--key); }
+.confession-playback > span { display: flex; align-items: center; gap: 6px; color: var(--muted-foreground); font-family: var(--font-mono); font-size: 9px; }
+.confession-playback > span svg { width: 11px; height: 11px; }
+.confession-playback audio { display: block; width: 100%; height: 32px; margin-top: 7px; }
 @keyframes pulse-ring { from { transform: scale(.85); opacity: .9; } to { transform: scale(1.5); opacity: 0; } }
 .confession-textarea { min-height: 0; max-height: 120px; field-sizing: content; resize: none; margin-top: 12px; background: var(--key); border-color: var(--hairline); border-radius: 10px; font-size: 12px; }
 .textarea-note { margin: 6px 0 12px; }
