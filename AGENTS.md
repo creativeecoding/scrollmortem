@@ -31,7 +31,8 @@ use the editor.
 
 ## App architecture
 - Keep audit calculations in a pure shared module and test concrete session rules so receipt and telemetry stay consistent.
-- Keep speech recognition and printer audio in browser-only modules; the app requires no server services, and completed audits persist only in localStorage.
+- Keep microphone capture and printer audio in browser-only modules; completed audits persist only in localStorage.
+- Voice transcription goes through the stateless server function in src/lib/transcribe.functions.ts (Lovable AI Gateway); never store audio or transcripts server-side, to keep the privacy promise in the footer.
 - Render the receipt as an independent DOM component and export that exact element with html-to-image so downloads preserve its ink and paper styling.
 - Language (EN/RO) lives in src/lib/i18n.ts; receipt text is derived at render from numbers + lang so saved audits re-translate.
 

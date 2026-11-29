@@ -4,21 +4,15 @@ import { dictionaries, type Lang } from '@/lib/i18n';
 const CONFESSION_SECONDS = 15;
 const SILENCE_THRESHOLD = 0.02;
 const SILENCE_SECONDS = 2;
+const MIME_CANDIDATES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/aac'];
 
-type SpeechResult = { isFinal: boolean; 0: { transcript: string } };
-type SpeechEvent = { resultIndex: number; results: { length: number; [index: number]: SpeechResult } };
-type Recognition = {
-  continuous: boolean; interimResults: boolean; lang: string;
-  onresult: ((event: SpeechEvent) => void) | null;
-  onerror: ((event: { error: string }) => void) | null;
-  onend: (() => void) | null;
-  start: () => void; stop: () => void; abort: () => void;
-};
-type SpeechWindow = Window & {
-  SpeechRecognition?: new () => Recognition;
-  webkitSpeechRecognition?: new () => Recognition;
-  webkitAudioContext?: typeof AudioContext;
-};
+export type Transcriber = (audio: Blob, mimeType: string) => Promise<string | null>;
+type AudioWindow = Window & { webkitAudioContext?: typeof AudioContext };
+
+export function pickMimeType() {
+  if (typeof MediaRecorder === 'undefined' || typeof MediaRecorder.isTypeSupported !== 'function') return '';
+  return MIME_CANDIDATES.find((type) => MediaRecorder.isTypeSupported(type)) ?? '';
+}
 
 function microphoneErrorMessage(error: unknown, lang: Lang) {
   const t = dictionaries[lang];
@@ -31,16 +25,16 @@ function microphoneErrorMessage(error: unknown, lang: Lang) {
   return t.micFailed(reason);
 }
 
-export function useConfession(onTranscript: (text: string) => void, lang: Lang = 'en') {
+export function useConfession(onTranscript: (text: string) => void, lang: Lang = 'en', transcribe?: Transcriber) {
   const t = dictionaries[lang];
   const [recording, setRecording] = useState(false);
+  const [transcribing, setTranscribing] = useState(false);
   const [remaining, setRemaining] = useState(CONFESSION_SECONDS);
   const [error, setError] = useState('');
   const [usedMic, setUsedMic] = useState(false);
   const [pauses, setPauses] = useState<number[]>([]);
   const [audioLevel, setAudioLevel] = useState(0);
   const [audioUrl, setAudioUrl] = useState('');
-  const recognition = useRef<Recognition | null>(null);
   const mediaRecorder = useRef<MediaRecorder | null>(null);
   const mediaStream = useRef<MediaStream | null>(null);
   const audioContext = useRef<AudioContext | null>(null);
@@ -49,26 +43,21 @@ export function useConfession(onTranscript: (text: string) => void, lang: Lang =
   const audioUrlRef = useRef('');
   const active = useRef(false);
   const session = useRef(0);
-  const speechAvailable = useRef(false);
-  const speechBlocked = useRef(false);
   const silenceStartedAt = useRef<number | null>(null);
+  const latest = useRef({ onTranscript, transcribe, t });
+  latest.current = { onTranscript, transcribe, t };
 
   const revokePlayback = useCallback(() => {
     if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
     audioUrlRef.current = '';
   }, []);
 
-  const haltCapture = useCallback((abortSpeech = false) => {
+  const haltCapture = useCallback(() => {
     active.current = false;
     if (timer.current) clearInterval(timer.current);
     timer.current = null;
     if (animationFrame.current !== null) cancelAnimationFrame(animationFrame.current);
     animationFrame.current = null;
-    const speech = recognition.current;
-    recognition.current = null;
-    if (speech) {
-      try { if (abortSpeech) speech.abort(); else speech.stop(); } catch { /* already stopped */ }
-    }
     const recorder = mediaRecorder.current;
     mediaRecorder.current = null;
     if (recorder && recorder.state !== 'inactive') {
@@ -98,17 +87,38 @@ export function useConfession(onTranscript: (text: string) => void, lang: Lang =
 
   useEffect(() => () => {
     session.current += 1;
-    haltCapture(true);
+    haltCapture();
     revokePlayback();
   }, [haltCapture, revokePlayback]);
+
+  const handleRecording = useCallback(async (id: number, blob: Blob, mimeType: string) => {
+    const showPlayback = () => {
+      revokePlayback();
+      const url = URL.createObjectURL(blob);
+      audioUrlRef.current = url;
+      setAudioUrl(url);
+    };
+    const { transcribe: run } = latest.current;
+    if (!run) { showPlayback(); return; }
+    setTranscribing(true);
+    try {
+      const text = await run(blob, mimeType);
+      if (session.current !== id) return;
+      if (text === null) { setError(latest.current.t.transcribeFailed); showPlayback(); return; }
+      if (text) latest.current.onTranscript(text);
+    } catch {
+      if (session.current === id) { setError(latest.current.t.transcribeFailed); showPlayback(); }
+    } finally {
+      if (session.current === id) setTranscribing(false);
+    }
+  }, [revokePlayback]);
 
   const start = useCallback(() => {
     if (active.current) return;
     session.current += 1;
     const id = session.current;
-    haltCapture(true);
+    haltCapture();
     active.current = true;
-    speechBlocked.current = false;
     silenceStartedAt.current = null;
     revokePlayback();
     setError('');
@@ -117,42 +127,12 @@ export function useConfession(onTranscript: (text: string) => void, lang: Lang =
     setUsedMic(false);
     setAudioUrl('');
     setAudioLevel(0);
+    setTranscribing(false);
     setRecording(true);
-
-    // Start speech directly from the click. Audio capture below remains independent.
-    const speechWindow = window as SpeechWindow;
-    const Constructor = speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition;
-    speechAvailable.current = Boolean(Constructor);
-    if (Constructor) {
-      const instance = new Constructor();
-      recognition.current = instance;
-      instance.continuous = true;
-      instance.interimResults = true;
-      instance.lang = lang === 'ro' ? 'ro-RO' : 'en-US';
-      let confirmed = '';
-      instance.onresult = (event) => {
-        let interim = '';
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          const result = event.results[i];
-          if (!result) continue;
-          if (result.isFinal) confirmed += `${result[0].transcript.trim()}, `;
-          else interim += result[0].transcript;
-        }
-        onTranscript(confirmed + interim);
-      };
-      instance.onerror = (event) => {
-        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') speechBlocked.current = true;
-      };
-      instance.onend = () => {
-        if (!active.current || session.current !== id || speechBlocked.current) return;
-        try { instance.start(); } catch { /* a later onend can retry while audio continues */ }
-      };
-      try { instance.start(); } catch { speechBlocked.current = true; }
-    }
 
     const fail = (reason: unknown) => {
       if (session.current !== id) return;
-      haltCapture(true);
+      haltCapture();
       setRecording(false);
       setRemaining(CONFESSION_SECONDS);
       setUsedMic(false);
@@ -160,7 +140,7 @@ export function useConfession(onTranscript: (text: string) => void, lang: Lang =
       setError(microphoneErrorMessage(reason, lang));
     };
 
-    if (!navigator.mediaDevices?.getUserMedia) {
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
       fail(new DOMException('Microphone capture is unavailable', 'NotSupportedError'));
       return;
     }
@@ -175,25 +155,22 @@ export function useConfession(onTranscript: (text: string) => void, lang: Lang =
       mediaStream.current = stream;
       setUsedMic(true);
 
-      if (typeof MediaRecorder !== 'undefined') {
-        try {
-          const recorder = new MediaRecorder(stream);
-          const chunks: Blob[] = [];
-          mediaRecorder.current = recorder;
-          recorder.ondataavailable = (event) => { if (event.data.size > 0) chunks.push(event.data); };
-          recorder.onstop = () => {
-            if (session.current !== id || speechAvailable.current || chunks.length === 0) return;
-            revokePlayback();
-            const url = URL.createObjectURL(new Blob(chunks, { type: recorder.mimeType || 'audio/webm' }));
-            audioUrlRef.current = url;
-            setAudioUrl(url);
-          };
-          recorder.start(250);
-        } catch { /* speech and the live meter can still use the stream */ }
-      }
+      try {
+        const preferred = pickMimeType();
+        const recorder = preferred ? new MediaRecorder(stream, { mimeType: preferred }) : new MediaRecorder(stream);
+        const chunks: Blob[] = [];
+        mediaRecorder.current = recorder;
+        recorder.ondataavailable = (event) => { if (event.data.size > 0) chunks.push(event.data); };
+        recorder.onstop = () => {
+          if (session.current !== id || chunks.length === 0) return;
+          const mimeType = recorder.mimeType || preferred || chunks[0]?.type || 'audio/webm';
+          void handleRecording(id, new Blob(chunks, { type: mimeType }), mimeType);
+        };
+        recorder.start(250);
+      } catch (reason) { fail(reason); return; }
 
       try {
-        const Context = window.AudioContext ?? (window as SpeechWindow).webkitAudioContext;
+        const Context = window.AudioContext ?? (window as AudioWindow).webkitAudioContext;
         if (Context) {
           const context = new Context();
           audioContext.current = context;
@@ -202,8 +179,7 @@ export function useConfession(onTranscript: (text: string) => void, lang: Lang =
           context.createMediaStreamSource(stream).connect(analyser);
           const samples = new Uint8Array(analyser.fftSize);
           void context.resume().catch(() => {});
-          const startedAt = performance.now();
-          silenceStartedAt.current = startedAt;
+          silenceStartedAt.current = performance.now();
           const sample = () => {
             if (!active.current || session.current !== id) return;
             analyser.getByteTimeDomainData(samples);
@@ -234,12 +210,12 @@ export function useConfession(onTranscript: (text: string) => void, lang: Lang =
         if (left === 0) finish();
       }, 100);
     }).catch(fail);
-  }, [finish, haltCapture, lang, onTranscript, recordSilence, revokePlayback]);
+  }, [finish, haltCapture, handleRecording, lang, recordSilence, revokePlayback]);
 
   const reset = useCallback(() => {
     finish();
     session.current += 1;
-    haltCapture(true);
+    haltCapture();
     revokePlayback();
     setUsedMic(false);
     setPauses([]);
@@ -247,8 +223,9 @@ export function useConfession(onTranscript: (text: string) => void, lang: Lang =
     setError('');
     setAudioLevel(0);
     setAudioUrl('');
+    setTranscribing(false);
     setRecording(false);
   }, [finish, haltCapture, revokePlayback]);
 
-  return { recording, remaining, error, usedMic, pauses, audioLevel, audioUrl, start, stop: finish, reset };
+  return { recording, transcribing, remaining, error, usedMic, pauses, audioLevel, audioUrl, start, stop: finish, reset };
 }

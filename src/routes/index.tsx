@@ -10,7 +10,9 @@ import { calculateAutopsy, clampMinutes, DEFAULT_MINUTES, formatDistance, format
 import { clearStoredHistory, readHistory, saveAudit, type SavedAudit } from '@/lib/history';
 import { downloadReceipt, downloadStoryCard, copyReceiptImage } from '@/lib/export-receipts';
 import { playPrinterSound, playTearSound } from '@/lib/printer-sound';
-import { useConfession } from '@/hooks/use-confession';
+import { useConfession, type Transcriber } from '@/hooks/use-confession';
+import { useServerFn } from '@tanstack/react-start';
+import { transcribeConfession } from '@/lib/transcribe.functions';
 import { dictionaries, readLang, storeLang, type Lang } from '@/lib/i18n';
 
 export const Route = createFileRoute('/')({
@@ -58,7 +60,13 @@ function Index() {
   const formRef = useRef<HTMLFormElement>(null);
   const [lang, setLang] = useState<Lang>('en');
   const t = dictionaries[lang];
-  const confession = useConfession(setText, lang);
+  const transcribeFn = useServerFn(transcribeConfession);
+  const transcribe = useCallback<Transcriber>(async (blob, mimeType) => {
+    const audio = await blobToBase64(blob);
+    const result = await transcribeFn({ data: { audio, mimeType, lang } });
+    return result.error ? null : result.text;
+  }, [transcribeFn, lang]);
+  const confession = useConfession(setText, lang, transcribe);
   const live = calculateAutopsy(minutes, text);
   const closeHistory = useCallback(() => setHistoryOpen(false), []);
 
@@ -210,12 +218,13 @@ function Index() {
             {confession.recording && <span className="audio-level" aria-hidden="true"><span style={{ transform: `scaleX(${Math.max(0.03, confession.audioLevel)})` }} /></span>}
             <span className="countdown"><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" strokeDasharray="81.7" strokeDashoffset={81.7 * (1 - confession.remaining / 15)} /></svg>{confession.remaining}s</span>
           </Button>
+          {confession.transcribing && <p role="status" className="transcribing-note">{t.transcribing}</p>}
           {confession.error && <p role="status" className="voice-error">{confession.error}</p>}
           {confession.audioUrl && <div className="confession-playback"><span><Play />{t.playConfession}</span><audio controls preload="metadata" src={confession.audioUrl} aria-label={t.playConfession} /></div>}
           <textarea onKeyDown={submitOnShortcut} aria-label={t.recallPlaceholder} rows={2} className="confession-textarea" value={text} onChange={(event) => setText(event.target.value)} placeholder={t.recallPlaceholder} />
           <div className="textarea-note"><span>{t.rule}</span><span aria-live="polite">{t.ideasRecalled(live.ideasRetained)}</span></div>
           <input id="avoidance" onKeyDown={submitOnShortcut} aria-label={t.avoidPlaceholder} className="avoidance-input" placeholder={t.avoidPlaceholder} value={avoidance} onChange={(event) => setAvoidance(event.target.value)} />
-          <Button type="submit" variant="autopsy" disabled={confession.recording}><Printer />{t.print}</Button>
+          <Button type="submit" variant="autopsy" disabled={confession.recording || confession.transcribing}><Printer />{t.print}</Button>
           <div className="privacy-note"><LockKeyhole />{t.privacy}</div>
         </form>
 
@@ -241,4 +250,13 @@ function Index() {
       <HistoryDrawer open={historyOpen} history={history} onClose={closeHistory} onSelect={reprint} onClear={clearHistory} lang={lang} />
     </>
   );
+}
+
+function blobToBase64(blob: Blob) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => { const value = String(reader.result); resolve(value.slice(value.indexOf(',') + 1)); };
+    reader.onerror = () => reject(reader.error ?? new Error('read failed'));
+    reader.readAsDataURL(blob);
+  });
 }

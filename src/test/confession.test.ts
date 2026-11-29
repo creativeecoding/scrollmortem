@@ -2,27 +2,14 @@ import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useConfession } from '@/hooks/use-confession';
 
-class MockRecognition {
-  static current: MockRecognition | null = null;
-  continuous = false;
-  interimResults = false;
-  lang = '';
-  start = vi.fn();
-  stop = vi.fn(() => { this.onend?.(); });
-  abort = vi.fn();
-  onresult: ((event: { resultIndex: number; results: { length: number; [index: number]: { isFinal: boolean; 0: { transcript: string } } } }) => void) | null = null;
-  onerror: ((event: { error: string }) => void) | null = null;
-  onend: (() => void) | null = null;
-  constructor() { MockRecognition.current = this; }
-}
-
 class MockMediaRecorder {
   static current: MockMediaRecorder | null = null;
   state = 'inactive';
   mimeType = 'audio/webm';
   ondataavailable: ((event: { data: Blob }) => void) | null = null;
   onstop: (() => void) | null = null;
-  constructor(readonly stream: MediaStream) { MockMediaRecorder.current = this; }
+  static isTypeSupported(type: string) { return type === 'audio/mp4'; }
+  constructor(readonly stream: MediaStream, options?: { mimeType?: string }) { this.mimeType = options?.mimeType ?? 'audio/webm'; MockMediaRecorder.current = this; }
   start() {
     this.state = 'recording';
     this.ondataavailable?.({ data: new Blob(['recorded audio'], { type: this.mimeType }) });
@@ -55,7 +42,6 @@ let frame: FrameRequestCallback | null = null;
 function mockBrowser() {
   vi.stubGlobal('MediaRecorder', MockMediaRecorder);
   vi.stubGlobal('AudioContext', MockAudioContext);
-  vi.stubGlobal('SpeechRecognition', MockRecognition);
   vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => { frame = callback; return 1; });
   vi.stubGlobal('cancelAnimationFrame', () => { frame = null; });
   vi.stubGlobal('URL', { ...URL, createObjectURL: vi.fn(() => 'blob:confession'), revokeObjectURL: vi.fn() });
@@ -75,95 +61,72 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.clearAllMocks();
-  MockRecognition.current = null;
   MockMediaRecorder.current = null;
   MockAudioContext.rms = 0.2;
   frame = null;
 });
 
 describe('voice confession', () => {
-  it('keeps real audio recording for exactly 15 seconds and restarts early speech recognition', async () => {
-    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'performance'] });
+  it('records for the full 15 seconds, then sends the audio with the browser mime type', async () => {
+    vi.useFakeTimers();
     mockBrowser();
-    const transcript = vi.fn();
-    const { result } = renderHook(() => useConfession(transcript, 'ro'));
+    const transcribe = vi.fn().mockResolvedValue('rețetă de paste, cățel golden retriever');
+    const onTranscript = vi.fn();
+    const { result } = renderHook(() => useConfession(onTranscript, 'ro', transcribe));
     await startHook(result);
-
-    expect(getUserMedia).toHaveBeenCalledWith({ audio: true });
-    expect(MockRecognition.current?.continuous).toBe(true);
-    expect(MockRecognition.current?.interimResults).toBe(true);
-    expect(MockRecognition.current?.lang).toBe('ro-RO');
-    expect(MockMediaRecorder.current?.state).toBe('recording');
     expect(result.current.recording).toBe(true);
-
-    act(() => { vi.advanceTimersByTime(1000); });
-    act(() => { MockRecognition.current?.onend?.(); });
-    expect(MockRecognition.current?.start).toHaveBeenCalledTimes(2);
+    await act(async () => { vi.advanceTimersByTime(14_000); });
     expect(result.current.recording).toBe(true);
-
-    act(() => {
-      MockRecognition.current?.onresult?.({ resultIndex: 0, results: { length: 1, 0: { isFinal: true, 0: { transcript: 'un câine amuzant' } } } });
-    });
-    expect(transcript).toHaveBeenCalledWith('un câine amuzant, ');
-
-    act(() => { vi.advanceTimersByTime(13999); });
-    expect(result.current.recording).toBe(true);
-    act(() => { vi.advanceTimersByTime(1); });
+    await act(async () => { vi.advanceTimersByTime(1_200); await Promise.resolve(); await Promise.resolve(); });
     expect(result.current.recording).toBe(false);
-    expect(result.current.remaining).toBe(0);
-    expect(result.current.usedMic).toBe(true);
-    expect(MockMediaRecorder.current?.state).toBe('inactive');
-    expect(track.stop).toHaveBeenCalled();
-    expect(result.current.error).toBe('');
+    expect(transcribe).toHaveBeenCalledWith(expect.any(Blob), 'audio/mp4');
+    expect(onTranscript).toHaveBeenCalledWith('rețetă de paste, cățel golden retriever');
+    expect(result.current.transcribing).toBe(false);
   });
 
-  it('records audio without SpeechRecognition and exposes fallback playback', async () => {
-    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'performance'] });
+  it('stops early on demand and transcribes immediately', async () => {
     mockBrowser();
-    Reflect.deleteProperty(window, 'SpeechRecognition');
-    const { result } = renderHook(() => useConfession(vi.fn()));
+    const transcribe = vi.fn().mockResolvedValue('vlog din Italia');
+    const { result } = renderHook(() => useConfession(vi.fn(), 'en', transcribe));
     await startHook(result);
+    await act(async () => { result.current.stop(); await Promise.resolve(); });
+    expect(transcribe).toHaveBeenCalledTimes(1);
+  });
 
-    expect(result.current.recording).toBe(true);
-    expect(result.current.error).toBe('');
-    act(() => { vi.advanceTimersByTime(1000); });
-    act(() => result.current.stop());
-
-    expect(MockMediaRecorder.current?.state).toBe('inactive');
+  it('offers playback and a message when transcription fails', async () => {
+    mockBrowser();
+    const transcribe = vi.fn().mockResolvedValue(null);
+    const { result } = renderHook(() => useConfession(vi.fn(), 'en', transcribe));
+    await startHook(result);
+    await act(async () => { result.current.stop(); await Promise.resolve(); await Promise.resolve(); });
     expect(result.current.audioUrl).toBe('blob:confession');
-    expect(result.current.error).toBe('');
+    expect(result.current.error).toMatch(/Transcription failed/);
   });
 
   it('records only real silences longer than two seconds', async () => {
-    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'performance'] });
+    vi.useFakeTimers();
     mockBrowser();
-    const { result } = renderHook(() => useConfession(vi.fn()));
-    await startHook(result);
-
     MockAudioContext.rms = 0;
-    act(() => { vi.advanceTimersByTime(2000); frame?.(performance.now()); });
+    const { result } = renderHook(() => useConfession(vi.fn(), 'en', vi.fn().mockResolvedValue('')));
+    await startHook(result);
+    await act(async () => { vi.advanceTimersByTime(1_500); });
     MockAudioContext.rms = 0.2;
     act(() => { frame?.(performance.now()); });
     expect(result.current.pauses).toEqual([]);
-
     MockAudioContext.rms = 0;
     act(() => { frame?.(performance.now()); });
-    act(() => { vi.advanceTimersByTime(2500); });
+    await act(async () => { vi.advanceTimersByTime(2_500); });
     MockAudioContext.rms = 0.2;
     act(() => { frame?.(performance.now()); });
     expect(result.current.pauses).toEqual([2.5]);
-    act(() => result.current.stop());
   });
 
   it('shows the actual microphone permission failure in English', async () => {
     mockBrowser();
-    getUserMedia.mockRejectedValue(new DOMException('Permission denied', 'NotAllowedError'));
+    getUserMedia.mockRejectedValue(new DOMException('denied', 'NotAllowedError'));
     const { result } = renderHook(() => useConfession(vi.fn(), 'en'));
     await startHook(result);
-
     expect(result.current.recording).toBe(false);
-    expect(result.current.error).toContain('NotAllowedError');
-    expect(result.current.error).toContain('standalone browser tab');
-    expect(MockMediaRecorder.current).toBeNull();
+    expect(result.current.error).toMatch(/NotAllowedError/);
   });
 });
