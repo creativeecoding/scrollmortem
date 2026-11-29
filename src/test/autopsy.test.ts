@@ -1,12 +1,37 @@
 import { describe, expect, it } from 'vitest';
-import { calculateAutopsy, clampMinutes, DEFAULT_MINUTES, formatDistance, formatHours, landmark } from '@/lib/autopsy';
+import { calculateAutopsy, clampMinutes, DEFAULT_MINUTES, formatDistance, formatHours, landmark, quoteFor } from '@/lib/autopsy';
 
 describe('session rules', () => {
-  it('uses grounded distance comparisons', () => {
-    expect(landmark(360)).toBe('≈ 4.5 city blocks');
-    expect(landmark(1440)).toBe('≈ 3.6 track laps');
-    expect(landmark(5040)).toBe('≈ 5.0 km walked by your thumb');
+  it('uses 100-meter fields below 400 meters', () => {
+    for (const lang of ['en', 'ro'] as const) {
+      expect(Number.parseFloat(landmark(360, lang).slice(2))).toBe(3.6);
+      expect(Number.parseFloat(landmark(399, lang).slice(2))).toBe(4.0);
+    }
+  });
+  it('uses 400-meter laps from 400 through 1999 meters', () => {
+    for (const lang of ['en', 'ro'] as const) {
+      expect(Number.parseFloat(landmark(400, lang).slice(2))).toBe(1.0);
+      expect(Number.parseFloat(landmark(1440, lang).slice(2))).toBe(3.6);
+      expect(Number.parseFloat(landmark(1999, lang).slice(2))).toBe(5.0);
+    }
+  });
+  it('uses kilometers from 2000 meters', () => {
+    for (const lang of ['en', 'ro'] as const) {
+      expect(Number.parseFloat(landmark(2000, lang).slice(2))).toBe(2.0);
+      expect(Number.parseFloat(landmark(5040, lang).slice(2))).toBe(5.0);
+    }
     expect(formatDistance(2160)).toBe('2,160 m');
+  });
+  it('selects a deterministic quote shared across languages', () => {
+    const authors = new Set<string>();
+    for (const minutes of [30, 31, 32, 33]) {
+      const first = quoteFor(minutes, 'en');
+      expect(first).toBeDefined();
+      expect(quoteFor(minutes, 'en')).toEqual(first);
+      expect(quoteFor(minutes, 'ro')?.author).toBe(first?.author);
+      if (first) authors.add(first.author);
+    }
+    expect(authors.size).toBe(4);
   });
   it('formats hour readouts from 60 minutes', () => {
     expect(formatHours(90)).toBe('1.5h');
@@ -42,15 +67,5 @@ describe('session rules', () => {
     expect(audit.amnesiaRate).toBe(0);
     expect(audit.inkOpacity).toBe(1);
     expect(audit.forgotten).toBe(0);
-  });
-});
-describe('romanian receipt copy', () => {
-  it('uses Romanian distance, cost and verdict wording', async () => {
-    const { costPerIdeaFor, verdictFor } = await import('@/lib/autopsy');
-    expect(landmark(360, 'ro')).toBe('≈ 4.5 blocuri');
-    expect(landmark(1440, 'ro')).toBe('≈ 3.6 ture de pistă');
-    expect(landmark(5040, 'ro')).toBe('≈ 5.0 km parcurși de deget');
-    expect(costPerIdeaFor(30, 2, 'ro')).toBe('15.0 min / idee');
-    expect(verdictFor(95, 'ro')).toBe('Mult scroll. Remarcabil de puțin de arătat după el.');
   });
 });

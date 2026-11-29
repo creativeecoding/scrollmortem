@@ -136,7 +136,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .receipt-section-label { font-size: 9px; margin: 0 0 12px; font-weight: 600; }
 .surviving-ideas { padding-left: 22px; font-size: 10px; line-height: 1.85; overflow-wrap: anywhere; }
 .silence { font-size: 9px; }
-.blackout { font-size: 10px; text-align: center; padding: 8px 0; }
+.blackout { font-size: 10px; text-align: center; padding: 8px 0; opacity: .7; }
 .redacted { font-size: 9px; text-align: center; background: var(--ink); color: var(--paper); padding: 9px 5px; margin-top: 14px; }
 .amnesia-total { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .amnesia-total > span { font-size: 12px; font-weight: 700; }
@@ -145,6 +145,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .receipt-verdict { font-size: 10px; line-height: 1.65; margin: 13px 0 0; }
 .tip-label { font-size: 9px; }
 .receipt-tip { font-size: 10px; line-height: 1.65; margin: 0 0 23px; overflow-wrap: anywhere; }
+.receipt-quote { margin: 20px 0 23px; font-size: 9px; line-height: 1.75; text-align: center; overflow-wrap: anywhere; }
+.receipt-quote p { margin: 0; }
+.receipt-quote footer { margin-top: 6px; }
 .barcode { display: flex; justify-content: center; align-items: stretch; height: 37px; gap: 2px; max-width: 235px; margin: auto; }
 .bar { display: block; flex-shrink: 0; background: var(--ink); }
 .bar-0 { width: 1px; }

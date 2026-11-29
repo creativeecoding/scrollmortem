@@ -210,9 +210,9 @@ function Index() {
             <span className="countdown"><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" strokeDasharray="81.7" strokeDashoffset={81.7 * (1 - confession.remaining / 15)} /></svg>{confession.remaining}s</span>
           </Button>
           {confession.error && <p role="status" className="voice-error">{confession.error}</p>}
-          <textarea onKeyDown={submitOnShortcut} aria-label="What you remember" rows={2} className="confession-textarea" value={text} onChange={(event) => setText(event.target.value)} placeholder={t.recallPlaceholder} />
+          <textarea onKeyDown={submitOnShortcut} aria-label={t.recallPlaceholder} rows={2} className="confession-textarea" value={text} onChange={(event) => setText(event.target.value)} placeholder={t.recallPlaceholder} />
           <div className="textarea-note"><span>{t.rule}</span><span aria-live="polite">{t.ideasRecalled(live.ideasRetained)}</span></div>
-          <input id="avoidance" onKeyDown={submitOnShortcut} aria-label="What were you avoiding doing? (Optional)" className="avoidance-input" placeholder={t.avoidPlaceholder} value={avoidance} onChange={(event) => setAvoidance(event.target.value)} />
+          <input id="avoidance" onKeyDown={submitOnShortcut} aria-label={t.avoidPlaceholder} className="avoidance-input" placeholder={t.avoidPlaceholder} value={avoidance} onChange={(event) => setAvoidance(event.target.value)} />
           <Button type="submit" variant="autopsy" disabled={confession.recording}><Printer />{t.print}</Button>
           <div className="privacy-note"><LockKeyhole />{t.privacy}</div>
         </form>

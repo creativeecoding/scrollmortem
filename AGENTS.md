@@ -34,3 +34,5 @@ use the editor.
 - Keep speech recognition and printer audio in browser-only modules; the app requires no server services, and completed audits persist only in localStorage.
 - Render the receipt as an independent DOM component and export that exact element with html-to-image so downloads preserve its ink and paper styling.
 - Language (EN/RO) lives in src/lib/i18n.ts; receipt text is derived at render from numbers + lang so saved audits re-translate.
+
+- Select receipt quotes deterministically from session duration in the shared audit module; keep translations in the language dictionaries so reprints and exports retain the same author.

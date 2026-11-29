@@ -11,9 +11,15 @@ import { dictionaries, type Lang } from '@/lib/i18n';
 
 export function landmark(meters: number, lang: Lang = 'en') {
   const t = dictionaries[lang];
-  if (meters < 400) return `≈ ${(meters / 80).toFixed(1)} ${t.blocks}`;
+  if (meters < 400) return `≈ ${(meters / 100).toFixed(1)} ${t.fields}`;
   if (meters < 2000) return `≈ ${(meters / 400).toFixed(1)} ${t.laps}`;
   return `≈ ${(meters / 1000).toFixed(1)} ${t.km}`;
+}
+
+// Duration selects the same author on reprint and when switching languages.
+export function quoteFor(minutes: number, lang: Lang = 'en') {
+  const quotes = dictionaries[lang].quotes;
+  return quotes[Math.abs(Math.floor(minutes)) % quotes.length];
 }
 
 export function verdictFor(rate: number, lang: Lang = 'en') {
