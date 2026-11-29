@@ -25,12 +25,12 @@ export const Route = createFileRoute('/')({
 });
 
 const platforms = [
-  { name: 'TikTok', icon: siTiktok, brand: '#00F2EA' },
-  { name: 'Instagram Reels', icon: siInstagram, brand: '#E1306C' },
-  { name: 'YouTube Shorts', icon: siYoutube, brand: '#FF0033' },
-  { name: 'X', icon: siX, brand: '#FFFFFF' },
+  { name: 'TikTok', icon: siTiktok, brand: '#000000' },
+  { name: 'Instagram', icon: siInstagram, brand: 'radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285AEB 90%)' },
+  { name: 'YouTube', icon: siYoutube, brand: '#FF0000' },
+  { name: 'X', icon: siX, brand: '#000000' },
   { name: 'Reddit', icon: siReddit, brand: '#FF4500' },
-  { name: 'Threads', icon: siThreads, brand: '#FFFFFF' },
+  { name: 'Threads', icon: siThreads, brand: '#000000' },
 ];
 const presets = [30, 60, 120, 240, 360];
 
@@ -145,8 +145,12 @@ function Index() {
           <span className="field-label" id="platform-label">PLATFORM</span>
           <div className="platform-keys" role="group" aria-labelledby="platform-label">
             {platforms.map(({ name, icon, brand }) => (
-              <button key={name} type="button" className="platform-key" aria-label={name} title={name} aria-pressed={platform === name} style={{ '--brand': brand } as CSSProperties} onClick={() => setPlatform(name)}>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon.path} /></svg>
+              <button key={name} type="button" className="platform-key" aria-label={name} aria-pressed={platform === name} style={{ '--brand': brand } as CSSProperties} onClick={() => setPlatform(name)}>
+                {name === 'TikTok' ? (
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon.path} fill="#25F4EE" transform="translate(-0.7 -0.5)" /><path d={icon.path} fill="#FE2C55" transform="translate(0.7 0.5)" /><path d={icon.path} fill="#FFFFFF" /></svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon.path} /></svg>
+                )}
                 <span className="key-tooltip" aria-hidden="true">{name}</span>
               </button>
             ))}
