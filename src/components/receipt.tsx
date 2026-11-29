@@ -37,7 +37,7 @@ export const Receipt = forwardRef<HTMLDivElement, { audit: Autopsy; lang: Lang }
           <p className="receipt-section-label tip-label">{t.tip}</p>
           <p className="receipt-tip">{deferredTask}</p>
         </>}
-        {quote && <blockquote className="receipt-quote"><p>"{quote.text}"</p><footer>— {quote.author}</footer></blockquote>}
+        {quote && <blockquote className="receipt-quote"><p>"{quote.text}"</p><footer>— {quote.author} —</footer></blockquote>}
         <div className="barcode" aria-hidden="true">{Array.from({ length: 60 }, (_, index) => <i key={index} className={`bar bar-${(index * 7 + index % 3) % 4}`} />)}</div>
         <p className="receipt-footer">scrollmortem</p>
       </div>
