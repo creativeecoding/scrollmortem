@@ -1,5 +1,6 @@
 export const MIN_MINUTES = 5;
-export const MAX_MINUTES = 180;
+export const MAX_MINUTES = 720;
+export const SLIDER_MAX_MINUTES = 480;
 export const DEFAULT_MINUTES = 30;
 
 export function clampMinutes(value: number) {
@@ -7,10 +8,18 @@ export function clampMinutes(value: number) {
 }
 
 export function landmark(meters: number) {
-  if (meters < 93) return `≈ ${(meters / 30).toFixed(1)} blue whales`;
-  if (meters < 330) return `≈ ${(meters / 93).toFixed(1)} Statues of Liberty`;
-  if (meters < 828) return `≈ ${(meters / 330).toFixed(1)} Eiffel Towers`;
-  return `≈ ${(meters / 828).toFixed(1)} Burj Khalifas`;
+  if (meters < 400) return `≈ ${(meters / 80).toFixed(1)} city blocks`;
+  if (meters < 2000) return `≈ ${(meters / 400).toFixed(1)} track laps`;
+  return `≈ ${(meters / 1000).toFixed(1)} km walked by your thumb`;
+}
+
+export function formatDistance(meters: number) {
+  if (meters >= 10000) return `${(meters / 1000).toFixed(2)} km`;
+  return `${meters.toLocaleString('en-US')} m`;
+}
+
+export function formatHours(minutes: number) {
+  return minutes >= 60 ? `${Number((minutes / 60).toFixed(1))}h` : '';
 }
 
 export function calculateAutopsy(minutes: number, text: string) {

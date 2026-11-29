@@ -1,6 +1,6 @@
 import { forwardRef } from 'react';
 import type { Autopsy } from '@/lib/autopsy';
-import { landmark } from '@/lib/autopsy';
+import { formatDistance, landmark } from '@/lib/autopsy';
 
 export const Receipt = forwardRef<HTMLDivElement, { audit: Autopsy }>(function Receipt({ audit }, ref) {
   return (
@@ -16,7 +16,7 @@ export const Receipt = forwardRef<HTMLDivElement, { audit: Autopsy }>(function R
         <div className="receipt-divider" />
         <div className="receipt-row"><span>TIME SPENT</span><span>{audit.minutes} MIN</span></div>
         <div className="receipt-row"><span>EST. CLIPS CONSUMED</span><span>{audit.videosWatched}</span></div>
-        <div className="receipt-row"><span>THUMB DISTANCE</span><span>{audit.distance} M</span></div>
+        <div className="receipt-row"><span>THUMB DISTANCE</span><span>{formatDistance(audit.distance).toUpperCase()}</span></div>
         <p className="receipt-landmark">{landmark(audit.distance)}</p>
         <div className="receipt-row"><span>IDEAS SURVIVED</span><span>{audit.ideasRetained}</span></div>
         <div className="receipt-row"><span>COST PER IDEA</span><span>{audit.costPerIdea}</span></div>

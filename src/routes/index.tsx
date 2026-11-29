@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Receipt } from '@/components/receipt';
 import { StoryCard } from '@/components/story-card';
 import { HistoryDrawer } from '@/components/history-drawer';
-import { calculateAutopsy, clampMinutes, DEFAULT_MINUTES, landmark, type Autopsy } from '@/lib/autopsy';
+import { calculateAutopsy, clampMinutes, DEFAULT_MINUTES, formatDistance, formatHours, landmark, MAX_MINUTES, MIN_MINUTES, SLIDER_MAX_MINUTES, type Autopsy } from '@/lib/autopsy';
 import { clearStoredHistory, readHistory, saveAudit, type SavedAudit } from '@/lib/history';
 import { downloadReceipt, downloadStoryCard } from '@/lib/export-receipts';
 import { playPrinterSound } from '@/lib/printer-sound';
@@ -25,14 +25,14 @@ export const Route = createFileRoute('/')({
 });
 
 const platforms = [
-  { name: 'TikTok', icon: siTiktok },
-  { name: 'Instagram Reels', icon: siInstagram },
-  { name: 'YouTube Shorts', icon: siYoutube },
-  { name: 'X', icon: siX },
-  { name: 'Reddit', icon: siReddit },
-  { name: 'Threads', icon: siThreads },
+  { name: 'TikTok', icon: siTiktok, brand: '#00F2EA' },
+  { name: 'Instagram Reels', icon: siInstagram, brand: '#E1306C' },
+  { name: 'YouTube Shorts', icon: siYoutube, brand: '#FF0033' },
+  { name: 'X', icon: siX, brand: '#FFFFFF' },
+  { name: 'Reddit', icon: siReddit, brand: '#FF4500' },
+  { name: 'Threads', icon: siThreads, brand: '#FFFFFF' },
 ];
-const presets = [15, 30, 60, 120];
+const presets = [30, 60, 120, 240, 360];
 
 type ExportKind = 'receipt' | 'story';
 
@@ -144,8 +144,8 @@ function Index() {
         <form ref={formRef} className="console-card" onSubmit={(event) => { event.preventDefault(); generate(); }}>
           <span className="field-label" id="platform-label">PLATFORM</span>
           <div className="platform-keys" role="group" aria-labelledby="platform-label">
-            {platforms.map(({ name, icon }) => (
-              <button key={name} type="button" className="platform-key" aria-label={name} title={name} aria-pressed={platform === name} onClick={() => setPlatform(name)}>
+            {platforms.map(({ name, icon, brand }) => (
+              <button key={name} type="button" className="platform-key" aria-label={name} title={name} aria-pressed={platform === name} style={{ '--brand': brand } as CSSProperties} onClick={() => setPlatform(name)}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon.path} /></svg>
                 <span className="key-tooltip" aria-hidden="true">{name}</span>
               </button>
@@ -154,15 +154,15 @@ function Index() {
 
           <div className="minutes-heading">
             <label className="field-label" htmlFor="minutes">MINUTES SCROLLED</label>
-            <div className="minute-input-wrap"><input id="minutes" className="minute-input" type="number" min={5} max={180} value={minuteDraft} onChange={(event) => { setMinuteDraft(event.target.value); if (event.target.value !== '') setMinutes(clampMinutes(Number(event.target.value))); }} onBlur={() => changeMinutes(Number(minuteDraft))} />min</div>
+            <div className="minute-input-wrap"><input id="minutes" className="minute-input" type="number" min={MIN_MINUTES} max={MAX_MINUTES} value={minuteDraft} onChange={(event) => { setMinuteDraft(event.target.value); if (event.target.value !== '') setMinutes(clampMinutes(Number(event.target.value))); }} onBlur={() => changeMinutes(Number(minuteDraft))} />min{minutes >= 60 && <span className="hour-readout">({formatHours(minutes)})</span>}</div>
           </div>
           <div className="preset-row">
             {presets.map((value) => <button key={value} type="button" className="preset-pill" aria-pressed={minutes === value} onClick={() => changeMinutes(value)}>{value < 60 ? `${value}m` : `${value / 60}h`}</button>)}
           </div>
-          <input className="minutes-slider" type="range" aria-label="Minutes scrolled slider" min={5} max={180} value={minutes} onChange={(event) => changeMinutes(Number(event.target.value))} style={{ '--fill': `${((minutes - 5) / 175) * 100}%` } as CSSProperties} />
+          <input className="minutes-slider" type="range" aria-label="Minutes scrolled slider" min={MIN_MINUTES} max={SLIDER_MAX_MINUTES} value={Math.min(minutes, SLIDER_MAX_MINUTES)} onChange={(event) => changeMinutes(Number(event.target.value))} style={{ '--fill': `${((Math.min(minutes, SLIDER_MAX_MINUTES) - MIN_MINUTES) / (SLIDER_MAX_MINUTES - MIN_MINUTES)) * 100}%` } as CSSProperties} />
           <div className="telemetry-strip" aria-live="polite">
             <div><span>EST. CLIPS</span><strong>{minutes * 2}</strong></div>
-            <div><span>THUMB ODOMETER</span><strong>{minutes * 12} m</strong><small>{landmark(minutes * 12)}</small></div>
+            <div><span>THUMB ODOMETER</span><strong>{formatDistance(minutes * 12)}</strong><small>{landmark(minutes * 12)}</small></div>
           </div>
 
           <div className="console-divider" />

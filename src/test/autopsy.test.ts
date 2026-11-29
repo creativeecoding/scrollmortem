@@ -1,11 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { calculateAutopsy, clampMinutes, DEFAULT_MINUTES } from '@/lib/autopsy';
+import { calculateAutopsy, clampMinutes, DEFAULT_MINUTES, formatDistance, formatHours, landmark } from '@/lib/autopsy';
 
 describe('session rules', () => {
-  it('defaults to 30 minutes and limits sessions to 5–180', () => {
+  it('uses grounded distance comparisons', () => {
+    expect(landmark(360)).toBe('≈ 4.5 city blocks');
+    expect(landmark(1440)).toBe('≈ 3.6 track laps');
+    expect(landmark(5040)).toBe('≈ 5.0 km walked by your thumb');
+    expect(formatDistance(2160)).toBe('2,160 m');
+  });
+  it('formats hour readouts from 60 minutes', () => {
+    expect(formatHours(90)).toBe('1.5h');
+    expect(formatHours(420)).toBe('7h');
+    expect(formatHours(45)).toBe('');
+  });
+  it('defaults to 30 minutes and limits sessions to 5–720', () => {
     expect(DEFAULT_MINUTES).toBe(30);
     expect(clampMinutes(0)).toBe(5);
-    expect(clampMinutes(200)).toBe(180);
+    expect(clampMinutes(800)).toBe(720);
   });
   it('estimates two clips and twelve meters per minute', () => {
     expect(calculateAutopsy(30, '').videosWatched).toBe(60);
